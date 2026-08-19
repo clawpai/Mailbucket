@@ -1,0 +1,450 @@
+openapi: 3.1.0
+info:
+  title: 198 Mail API (YYDS-compatible)
+  description: |
+    198 邮局公开 API（YYDS Mail 兼容层）。
+    - Base URL: https://mail.example.com/v1
+    - 认证：X-API-Key 请求头（主密码或子 Key），或 Bearer <API Key>；
+      POST /v1/accounts 会返回绑定邮箱的临时 token（tmp_ 前缀），用于后续操作该邮箱。
+    - 响应包裹：{"success": true, "data": ...}；错误：{"success": false, "error": "...", "errorCode": "..."}
+    - 邮件保留 5 分钟自动清理；主域拒收，子域（1-4 级）收信。
+  version: 2.0.0
+servers:
+  - url: https://mail.example.com/v1
+paths:
+  /accounts/wildcard:
+    post:
+      summary: 创建临时收件箱（泛子域，自动随机子域）
+      operationId: createAccountWildcard
+      security: [{apiKey: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                localPart: { type: string, description: 前缀 }
+                domain: { type: string, description: 目标域名 }
+                subdomain: { type: string, description: 固定子域，缺省随机 }
+      responses:
+        "201": { description: data = 创建的邮箱 + token }
+  /accounts/me:
+    get:
+      summary: 当前临时账户（仅 tmp Token）
+      operationId: accountMe
+      security: [{bearerTemp: []}]
+      responses:
+        "200": { description: data = 当前邮箱信息 }
+  /accounts/{id}:
+    get:
+      summary: 邮箱详情（废弃别名，同 /inboxes/{id}）
+      operationId: accountDetail
+      security: [{apiKey: []}, {bearerTemp: []}]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: data = 邮箱信息 }
+    delete:
+      summary: 停用临时邮箱（删除收件箱，204）
+      operationId: accountDelete
+      security: [{bearerTemp: []}]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: 已删除 }
+  /inboxes/{id}:
+    get:
+      summary: 邮箱详情（id 兼容 hex 编码与直接 address）
+      operationId: inboxDetail
+      security: [{apiKey: []}, {bearerTemp: []}]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: data = 邮箱信息 }
+  /messages:
+    get:
+      summary: 邮件列表（支持过滤参数）
+      operationId: listMessages
+      security: [{apiKey: []}, {bearerTemp: []}]
+      parameters:
+        - { name: address, in: query, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+        - { name: seen, in: query, schema: { type: string, enum: [true, false] } }
+        - { name: since, in: query, schema: { type: string, description: RFC3339 } }
+        - { name: q, in: query, schema: { type: string, description: 主题/发件人子串 } }
+        - { name: after_id, in: query, schema: { type: string, description: 游标 } }
+      responses:
+        "200": { description: data = { messages, total, unreadCount, nextCursor? } }
+  /me/webhooks:
+    get:
+      summary: Webhook 列表（yyds 兼容）
+      operationId: listWebhooks
+      security: [{apiKey: []}]
+      responses:
+        "200": { description: data = { webhooks, total } }
+    post:
+      summary: 创建 Webhook（仅主密码；返回 secret 一次）
+      operationId: createWebhook
+      security: [{apiKey: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url: { type: string }
+                events: { type: array, items: { type: string } }
+      responses:
+        "200": { description: data = webhook + secret }
+  /me/webhooks/{id}:
+    patch:
+      summary: 更新 Webhook（仅主密码）
+      operationId: patchWebhook
+      security: [{apiKey: []}]
+      responses:
+        "200": { description: data = webhook }
+    delete:
+      summary: 删除 Webhook（204）
+      operationId: deleteWebhook
+      security: [{apiKey: []}]
+      responses:
+        "204": { description: 已删除 }
+  /me/webhooks/{id}/test:
+    post:
+      summary: 测试回调
+      operationId: testWebhook
+      security: [{apiKey: []}]
+      responses:
+        "200": { description: data = { success, statusCode, latencyMs } }
+  /me/webhooks/{id}/rotate-secret:
+    post:
+      summary: 轮换签名密钥（仅主密码）
+      operationId: rotateSecret
+      security: [{apiKey: []}]
+      responses:
+        "200": { description: data = { webhookId, secret, secretHint } }
+  /me/webhooks/{id}/deliveries:
+    get:
+      summary: 投递记录
+      operationId: webhookDeliveries
+      security: [{apiKey: []}]
+      responses:
+        "200": { description: data = { deliveries, total } }
+  /plans:
+    get:
+      summary: 套餐列表（公开）
+      responses:
+        "200": { description: data = [] }
+  /pricing:
+    get:
+      summary: 价格（公开）
+      responses:
+        "200": { description: data = {} }
+  /domain-reward/config:
+    get:
+      summary: 域名奖励配置（公开）
+      responses:
+        "200": { description: data = { enabled: false } }
+  /stats:
+    get:
+      summary: 公开统计
+      responses:
+        "200": { description: data = { mailboxes, messages, domains } }
+  /llms.txt:
+    get:
+      summary: LLM 集成摘要（公开）
+      responses:
+        "200": { description: text/plain }
+  /openapi.json:
+    get:
+      summary: OpenAPI JSON 摘要（公开）
+      responses:
+        "200": { description: application/json }
+  /error-codes:
+    get:
+      summary: 错误码枚举（公开）
+      responses:
+        "200": { description: data = { codes } }
+  /domains:
+    get:
+      summary: 域名列表（公开，无需认证）
+      operationId: listDomains
+      responses:
+        "200":
+          description: data = Domain 数组
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Domain" }
+  /accounts:
+    post:
+      summary: 创建临时收件箱（自动分配随机子域，返回签名 temp token）
+      operationId: createAccount
+      security:
+        - apiKey: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                localPart: { type: string, description: "前缀（1-64 字符），缺省随机" }
+                address: { type: string, description: "兼容字段：可含 @域名" }
+                domain: { type: string, description: "目标域名，缺省随机；若 Key 限定了域名范围则用范围内的" }
+                subdomain: { type: string, description: "固定子域标签，缺省随机 6 位" }
+      responses:
+        "201":
+          description: data = 创建的邮箱 + token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/CreateAccountResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /accounts/me:
+    get:
+      summary: 当前临时邮箱信息（需 temp token）
+      operationId: getAccountMe
+      security:
+        - tempToken: []
+      responses:
+        "200":
+          description: data = TempAccount
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/TempAccount" }
+  /token:
+    post:
+      summary: 刷新 temp token（用旧 token 换新）
+      operationId: refreshTempToken
+      security:
+        - tempToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address: { type: string }
+      responses:
+        "200":
+          description: "data = { id, address, token }"
+  /inboxes/{id}/messages:
+    get:
+      summary: 按邮箱地址列消息（canonical，id 即完整邮箱地址）
+      operationId: listInboxMessages
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: "data = { messages, total, unreadCount }"
+  /messages:
+    get:
+      summary: 按 address 列消息
+      operationId: listMessages
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: address, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: "data = { messages, total, unreadCount }"
+  /messages/next:
+    get:
+      summary: 取下一封未读消息（原子标记已读，含 verificationCode）
+      operationId: takeNextMessage
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: address, in: query, schema: { type: string } }
+        - { name: wait, in: query, schema: { type: integer, minimum: 0, maximum: 30, description: "长轮询秒数" } }
+      responses:
+        "200":
+          description: "data = { message: MessageDetail, inboxAddress }"
+        "204":
+          description: 无未读消息
+  /messages/{id}:
+    get:
+      summary: 消息详情（含 verificationCode）
+      operationId: getMessage
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: address, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: data = MessageDetail
+    patch:
+      summary: 更新消息状态（seen / starred）
+      operationId: updateMessage
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: address, in: query, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seen: { type: boolean }
+                starred: { type: boolean }
+      responses:
+        "200":
+          description: "data = { id, seen }"
+    delete:
+      summary: 删除消息
+      operationId: deleteMessage
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: address, in: query, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: 已删除
+  /messages/mark-read:
+    post:
+      summary: 标记整个邮箱已读
+      operationId: markMailboxRead
+      security:
+        - apiKey: []
+        - tempToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address: { type: string }
+      responses:
+        "200":
+          description: "data = { mailbox, updated, alreadySeen, total }"
+  /sources/{id}:
+    get:
+      summary: 原始 RFC822 邮件内容
+      operationId: getMessageSource
+      security:
+        - apiKey: []
+        - tempToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: address, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: "data = { id, data }"
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    tempToken:
+      type: http
+      scheme: bearer
+      description: POST /v1/accounts 返回的 tmp_ 前缀临时 token
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, const: false }
+              error: { type: string }
+              errorCode: { type: string }
+  schemas:
+    Domain:
+      type: object
+      properties:
+        id: { type: string }
+        domain: { type: string }
+        isPublic: { type: boolean }
+        isVerified: { type: boolean }
+        isMxValid: { type: boolean }
+        sourceType: { type: string }
+    CreateAccountResponse:
+      type: object
+      properties:
+        id: { type: string }
+        address: { type: string }
+        mode: { type: string, enum: [fixed, wildcard] }
+        domain: { type: string }
+        subdomain: { type: string }
+        token: { type: string }
+        inboxType: { type: string }
+        source: { type: string }
+        expiresAt: { type: [string, "null"] }
+        isActive: { type: boolean }
+        createdAt: { type: string }
+    TempAccount:
+      type: object
+      properties:
+        id: { type: string }
+        address: { type: string }
+        inboxType: { type: string }
+        source: { type: string }
+        expiresAt: { type: [string, "null"] }
+        isActive: { type: boolean }
+        messageCount: { type: integer }
+        createdAt: { type: string }
+    MessageListItem:
+      type: object
+      properties:
+        id: { type: string }
+        inbox_id: { type: string }
+        inboxId: { type: string }
+        from:
+          type: object
+          properties:
+            name: { type: string }
+            address: { type: string }
+        to:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              address: { type: string }
+        subject: { type: string }
+        seen: { type: boolean }
+        size: { type: integer }
+        hasAttachments: { type: boolean }
+        createdAt: { type: string }
+    MessageDetail:
+      allOf:
+        - $ref: "#/components/schemas/MessageListItem"
+        - type: object
+          properties:
+            intro: { type: string }
+            text: { type: string }
+            html: { type: array, items: { type: string } }
+            cc: { type: array, items: { type: string } }
+            bcc: { type: array, items: { type: string } }
+            attachments: { type: array }
+            verificationCode: { type: [string, "null"], description: "服务端自动提取的验证码，无则缺省" }

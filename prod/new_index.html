@@ -1,0 +1,4360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>邮局 · Mail Console</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230ea5e9'/%3E%3Cstop offset='1' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Crect x='9' y='13' width='30' height='22' rx='3.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M10.5 15.5 L24 26 L37.5 15.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #090d14;
+  --bg2: #0f1724;
+  --panel: #141f30;
+  --panel2: #1b2a40;
+  --panel-hover: #22344e;
+  --input: #0c1420;
+  --line: #24364f;
+  --line2: #1c2b3e;
+  --line-focus: #38bdf8;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --accent: #0ea5e9;
+  --accent-hover: #38bdf8;
+  --accent-glow: rgba(14, 165, 233, 0.18);
+  --grad: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  --green: #10b981;
+  --green-glow: rgba(16, 185, 129, 0.18);
+  --amber: #f59e0b;
+  --amber-glow: rgba(245, 158, 11, 0.18);
+  --red: #f43f5e;
+  --red-glow: rgba(244, 63, 94, 0.18);
+  --purple: #a855f7;
+  --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 24px 60px -8px rgba(0, 0, 0, 0.65), 0 10px 24px -4px rgba(0, 0, 0, 0.35);
+  --sidebar: 240px;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+body[data-theme=light] {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --bg2: #f1f5f9;
+  --panel: #ffffff;
+  --panel2: #f8fafc;
+  --panel-hover: #f1f5f9;
+  --input: #ffffff;
+  --line: #e2e8f0;
+  --line2: #edf2f7;
+  --line-focus: #0284c7;
+  --text: #0f172a;
+  --muted: #475569;
+  --dim: #94a3b8;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-glow: rgba(2, 132, 199, 0.12);
+  --grad: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  --green: #059669;
+  --green-glow: rgba(5, 150, 105, 0.12);
+  --amber: #d97706;
+  --amber-glow: rgba(217, 119, 6, 0.12);
+  --red: #e11d48;
+  --red-glow: rgba(225, 29, 72, 0.12);
+  --purple: #9333ea;
+  --shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 20px 40px -4px rgba(15, 23, 42, 0.12), 0 8px 16px -2px rgba(15, 23, 42, 0.06);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button, select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+button {
+  border: 0;
+  background: none;
+}
+
+.mono {
+  font-family: var(--mono) !important;
+}
+
+.hide {
+  display: none !important;
+}
+
+/* === Layout === */
+.app {
+  min-height: 100vh;
+  background: var(--bg);
+  display: flex;
+}
+
+.sidebar {
+  position: fixed;
+  z-index: 40;
+  inset: 0 auto 0 0;
+  width: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  background: var(--bg2);
+  border-right: 1px solid var(--line);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px;
+  margin-bottom: 24px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--grad);
+  box-shadow: 0 4px 14px var(--accent-glow);
+  flex-shrink: 0;
+}
+
+.brand-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.brand-title {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.brand-sub {
+  display: block;
+  color: var(--dim);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-top: 1px;
+}
+
+.nav {
+  display: grid;
+  gap: 4px;
+}
+
+.nav-item {
+  position: relative;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  color: var(--muted);
+  border-radius: 9px;
+  user-select: none;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background: var(--panel2);
+}
+
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-glow);
+  font-weight: 700;
+}
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  width: 4px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.nav-item .ic {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+
+.nav-item .ic svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.nav-item .lbl {
+  flex: 1;
+}
+
+.badge-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 700 11px var(--mono);
+  box-shadow: 0 2px 6px var(--red-glow);
+}
+
+.side-foot {
+  margin-top: auto;
+  padding: 16px 8px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+.online {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  display: inline-block;
+  flex-shrink: 0;
+  animation: pulse-dot 2.5s infinite;
+}
+
+.dot.off {
+  background: var(--dim);
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(0.92); }
+}
+
+/* === Main Content Area === */
+.main {
+  width: calc(100% - var(--sidebar));
+  margin-left: var(--sidebar);
+  padding: 28px 40px 80px;
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+
+.mobile-menu {
+  display: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--panel);
+  font-size: 18px;
+}
+
+.top-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.page-title {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+
+.page-sub {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--panel);
+}
+
+.logout {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  transition: all 0.15s;
+}
+
+.logout:hover {
+  background: var(--panel2);
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+/* === Views & Cards === */
+.view {
+  display: none;
+  animation: view-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.view.active {
+  display: block;
+}
+
+@keyframes view-in {
+  from { opacity: 0.15; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  margin-bottom: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.card:hover {
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.card-head h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.card-head p {
+  color: var(--dim);
+  font-size: 12.5px;
+  margin-top: 3px;
+}
+
+.head-bar {
+  width: 4px;
+  height: 20px;
+  flex: 0 0 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  margin-top: 1px;
+}
+
+.head-bar.green {
+  background: var(--green);
+}
+
+.head-right {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* === Buttons === */
+.btn {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  color: #fff;
+  background: var(--grad);
+  box-shadow: 0 2px 10px var(--accent-glow);
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--dim);
+}
+
+.btn-ghost {
+  color: var(--muted);
+  background: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--panel2);
+}
+
+.btn-danger {
+  color: #fff;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  box-shadow: 0 2px 10px var(--red-glow);
+}
+
+.btn-danger-ghost {
+  color: var(--red);
+  background: var(--red-glow);
+  border: 1px solid rgba(244, 63, 94, 0.25);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.25);
+}
+
+.btn-green {
+  color: #fff;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 2px 10px var(--green-glow);
+}
+
+.btn-sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 14px;
+  transition: all 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+/* === Grids & Stats === */
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats, .audit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.stat {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+  min-width: 0;
+  transition: border-color 0.15s ease;
+}
+
+.stat:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.stat .num {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.stat .label {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat .hint {
+  color: var(--dim);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+/* === Inputs & Controls === */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.input, .select, .textarea {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: 0;
+  padding: 0 12px;
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.textarea {
+  height: auto;
+  min-height: 150px;
+  padding: 12px;
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.input:focus, .select:focus, .textarea:focus {
+  border-color: var(--line-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.input::placeholder, .textarea::placeholder {
+  color: var(--dim);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label, .field > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.grow {
+  flex: 1;
+  min-width: 160px;
+}
+
+.tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.history-tabs {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.history-tabs .tab {
+  white-space: nowrap;
+}
+
+.tab {
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.tab .n {
+  font: 11px var(--mono);
+  margin-left: 4px;
+}
+
+/* === Mailbox Hero & Lists === */
+.mailbox-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.mailbox-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--grad);
+  color: #fff;
+  flex: 0 0 36px;
+  font-size: 16px;
+}
+
+.mailbox-address {
+  min-width: 0;
+  flex: 1;
+}
+
+.mailbox-address strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 14px var(--mono);
+  color: var(--text);
+}
+
+.mailbox-address small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+
+.mail-list {
+  display: grid;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.mail-row {
+  display: grid;
+  grid-template-columns: 26px 10px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 68px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line2);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.12s ease;
+}
+
+.mail-row:hover {
+  background: var(--panel2);
+}
+
+.mail-row.unread .subject {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.mail-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.unread-dot.read {
+  opacity: 0;
+  box-shadow: none;
+}
+
+.mail-main {
+  min-width: 0;
+}
+
+.sender, .subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sender {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.subject {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  color: var(--text);
+}
+
+.preview {
+  color: var(--dim);
+  font-size: 11.5px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-side {
+  text-align: right;
+  align-self: center;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mail-code {
+  color: var(--amber);
+  font: 700 11px var(--mono);
+  background: var(--amber-glow);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.attachment {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: 30px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--accent-glow);
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.skeleton {
+  height: 64px;
+  margin-top: 10px;
+  border-radius: 10px;
+  background: var(--panel2);
+  animation: pulse 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* === Mail Detail View === */
+.detail {
+  margin-top: 16px;
+  padding: 22px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.detail-title {
+  font-size: 17px;
+  font-weight: 750;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.detail-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-meta b {
+  color: var(--dim);
+  font-weight: 600;
+}
+
+.code-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 10px;
+  background: var(--green-glow);
+}
+
+.code-banner span {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.code-value {
+  font: 800 26px var(--mono) !important;
+  letter-spacing: 0.08em;
+  color: var(--green);
+}
+
+.body-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.body-pane {
+  max-height: 420px;
+  overflow: auto;
+  padding: 14px 16px;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: 12.5px/1.7 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.body-frame {
+  width: 100%;
+  height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+/* === Create Mail View === */
+.addr-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+
+.addr-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.addr-text {
+  min-width: 0;
+  flex: 1;
+  color: var(--text);
+  font: 700 clamp(16px, 2.5vw, 24px) var(--mono);
+  word-break: break-all;
+}
+
+.addr-tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--accent-glow);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 10px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.quick-btn {
+  height: 38px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 12px;
+  color: var(--muted);
+  font: 11px var(--mono);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition: all 0.14s;
+}
+
+.quick-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+/* === Domain Center === */
+.domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.domain-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+  transition: all 0.15s ease;
+}
+
+.domain-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.domain-card.invalid {
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.domain-card.disabled {
+  opacity: 0.65;
+}
+
+.domain-name {
+  font: 700 13px var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.domain-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.domain-info {
+  margin-top: 10px;
+  color: var(--dim);
+  font: 10.5px/1.7 var(--mono);
+  word-break: break-all;
+  min-height: 36px;
+  background: var(--input);
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+}
+
+.domain-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+/* === API Keys & Webhooks === */
+.key-row, .webhook-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.8fr) minmax(160px, 1.4fr) minmax(110px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line2);
+}
+
+.key-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key-value {
+  color: var(--muted);
+  font: 11px var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key-meta {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+/* === Recent Activity / History === */
+.recent-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.recent-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.recent-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--accent-glow);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.recent-ico.out {
+  background: var(--green-glow);
+  color: var(--green);
+}
+
+.recent-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-subj {
+  font: 600 13px var(--font);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.recent-meta {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-meta b {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.recent-right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recent-tag {
+  font: 10.5px var(--mono);
+  color: var(--muted);
+  background: var(--input);
+  border: 1px solid var(--line);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.recent-tag.code {
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.4);
+  background: var(--green-glow);
+  font-weight: 700;
+}
+
+.recent-arrow {
+  color: var(--dim);
+  font-size: 13px;
+  transition: transform 0.16s ease;
+}
+
+.recent-card.open .recent-arrow {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.recent-detail {
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  margin: -8px 0 10px;
+  padding: 16px;
+  background: var(--panel);
+  font-size: 12.5px;
+}
+
+.recent-detail-inner {
+  word-break: break-word;
+}
+
+.recent-detail-head {
+  color: var(--dim);
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.mail-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  vertical-align: middle;
+}
+.mail-direction.in {
+  color: var(--cyan);
+  background: rgba(85,200,224,.12);
+  border: 1px solid rgba(85,200,224,.28);
+}
+.mail-direction.out {
+  color: var(--green);
+  background: rgba(53,201,138,.12);
+  border: 1px solid rgba(53,201,138,.28);
+}
+.route-line {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--input);
+}
+.route-party { min-width: 0; }
+.route-party small {
+  display: block;
+  color: var(--dim);
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+.route-party strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font: 600 11px var(--mono);
+}
+.route-arrow { color: var(--accent); font-size: 18px; font-weight: 800; }
+@media(max-width:760px){.route-line{grid-template-columns:1fr;gap:6px}.route-arrow{transform:rotate(90deg);justify-self:center}}
+
+.recent-detail-subj {
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.code-badge {
+  display: inline-block;
+  background: var(--green-glow);
+  color: var(--green);
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.mail-body {
+  color: var(--text);
+  line-height: 1.65;
+  max-height: 340px;
+  overflow: auto;
+  font-size: 12.5px;
+}
+
+/* === API Docs === */
+.api-search {
+  margin-bottom: 16px;
+}
+
+.api-cat {
+  margin: 22px 0;
+}
+
+.api-cat-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.api-cat-title strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.api-cat-title small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.api-item {
+  overflow: hidden;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+
+.api-head {
+  display: grid;
+  grid-template-columns: 54px minmax(150px, 0.9fr) minmax(130px, 1fr) auto 16px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.api-head:hover {
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.method {
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #fff;
+  text-align: center;
+  font: 800 10px var(--mono);
+}
+
+.path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 11px var(--mono);
+}
+
+.api-title {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  color: var(--dim);
+}
+
+.api-body {
+  display: none;
+  padding: 14px;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  background: var(--panel);
+}
+
+.api-body.open {
+  display: block;
+}
+
+.api-code {
+  position: relative;
+  margin-top: 10px;
+  padding: 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--text);
+  font: 11px/1.7 var(--mono);
+}
+
+/* === Settings Rows & Switch === */
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line2);
+}
+
+.settings-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-label {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.settings-label small {
+  display: block;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+
+.theme {
+  display: flex;
+  gap: 4px;
+}
+
+.theme button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.theme button.active {
+  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  display: inline-block;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--dim);
+  transition: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.switch input:checked + .slider {
+  background: var(--accent);
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(18px);
+}
+
+/* === Toast Notification === */
+.toast {
+  position: fixed;
+  z-index: 10000;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  pointer-events: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
+
+.toast.ok {
+  border-left-color: var(--green);
+}
+
+.toast.err {
+  border-left-color: var(--red);
+}
+
+.toast.warn {
+  border-left-color: var(--amber);
+}
+
+/* === Modals (Fully Fixed & Centered) === */
+.modal-mask {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 10, 16, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-mask.show {
+  opacity: 1;
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 28px 24px 22px;
+  box-shadow: var(--shadow-lg);
+  transform: scale(0.94) translateY(8px);
+  opacity: 0;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.modal-mask.show .modal {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+.modal-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  margin-bottom: 16px;
+  background: var(--red-glow);
+  color: var(--red);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+
+.modal-icon.primary {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.modal h3 {
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.modal p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-bottom: 20px;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.modal-input {
+  width: 100%;
+  height: 40px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 13px;
+  margin-bottom: 20px;
+  outline: none;
+  transition: all 0.15s;
+}
+
+.modal-input:focus {
+  border-color: var(--line-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.modal-actions .btn {
+  flex: 1;
+  height: 38px;
+  font-size: 13px;
+}
+
+/* === Login Screen === */
+.login {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: radial-gradient(circle at 30% 20%, var(--accent-glow), transparent 45%),
+              radial-gradient(circle at 80% 80%, var(--accent-glow), transparent 45%),
+              var(--bg);
+}
+
+.login-card {
+  width: min(440px, 100%);
+  padding: 36px 32px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.login-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.login-sub {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 6px 0 22px;
+}
+
+.login-error {
+  display: none;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  color: var(--red);
+  background: var(--red-glow);
+  border: 1px solid rgba(244, 63, 94, 0.25);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.login-error.show {
+  display: block;
+}
+
+/* === Responsive Media Queries === */
+@media (max-width: 1180px) {
+  .stats, .audit-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .main {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .key-row, .webhook-row {
+    grid-template-columns: minmax(110px, 0.8fr) minmax(140px, 1.2fr) auto;
+  }
+  .key-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --sidebar: 0px;
+  }
+  .sidebar {
+    transform: translateX(-100%);
+    width: 260px;
+    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.45);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .main {
+    width: 100%;
+    margin: 0;
+    padding: 18px 16px 60px;
+  }
+  .mobile-menu {
+    display: grid;
+  }
+  .topbar {
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .top-right {
+    margin-left: auto;
+  }
+  .status {
+    display: none;
+  }
+  .page-title {
+    font-size: 22px;
+  }
+  .grid-2, .grid-3, .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .stats, .audit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .card {
+    padding: 18px;
+    border-radius: 12px;
+  }
+  .mail-row {
+    gap: 8px;
+    padding: 10px 2px;
+  }
+  .recent-right .recent-tag:not(.code) {
+    display: none;
+  }
+  .key-row, .webhook-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .key-value, .key-meta {
+    grid-column: 1;
+  }
+  .row-actions {
+    grid-column: 2;
+    grid-row: 1/4;
+    align-self: center;
+  }
+  .api-head {
+    grid-template-columns: 48px minmax(0, 1fr) 16px;
+  }
+  .api-title, .api-head .badge-count {
+    display: none;
+  }
+  .domain-grid {
+    grid-template-columns: 1fr;
+  }
+  .quick-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<!-- Login Overlay -->
+<div id="loginOverlay" class="login" style="display:none">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="13" width="30" height="22" rx="3.5"/>
+          <path d="M10.5 15.5 L24 26 L37.5 15.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="login-title">邮局</div>
+        <span class="brand-sub">MAIL CONSOLE</span>
+      </div>
+    </div>
+    <div class="login-sub">安全收件控制台<br>创建临时地址，收取验证码与邮件。</div>
+    <div class="login-error" id="loginErr"></div>
+    <div class="field">
+      <label>访问密码</label>
+      <input class="input" id="loginPwd" type="password" autocomplete="current-password" placeholder="输入 API Key / 主密码">
+    </div>
+    <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:16px;height:40px" onclick="doLogin()">进入邮箱</button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="app" id="mainApp" style="display:none">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="13" width="30" height="22" rx="3.5"/>
+          <path d="M10.5 15.5 L24 26 L37.5 15.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">邮局</div>
+        <span class="brand-sub">MAIL CONSOLE</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-view="inbox" onclick="showView('inbox')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+        <span class="lbl">收件箱</span>
+        <span class="badge-count hide" id="navUnread">0</span>
+      </div>
+      <div class="nav-item" data-view="create" onclick="showView('create')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span class="lbl">创建邮箱</span>
+      </div>
+      <div class="nav-item" data-view="send" onclick="showView('send')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+        <span class="lbl">发件</span>
+      </div>
+      <div class="nav-item" data-view="domains" onclick="showView('domains')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+        <span class="lbl">域名中心</span>
+        <span class="badge-count hide" id="navDomains">0</span>
+      </div>
+      <div class="nav-item" data-view="keys" onclick="showView('keys')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5-2.5 2.5 1.5 1.5L10 13l-1.5-1.5-2.5 2.5 1.5 1.5L6 17l-4 4v-4l8-8 1.5 1.5 2.5-2.5L12.5 6.5 14 5l1.5 1.5L17 5l2-2z"/><circle cx="17.5" cy="6.5" r="1.5"/></svg></span>
+        <span class="lbl">API 密钥</span>
+      </div>
+      <div class="nav-item" data-view="audit" onclick="showView('audit')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <span class="lbl">审计总览</span>
+      </div>
+      <div class="nav-item" data-view="history" onclick="showView('history')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+        <span class="lbl">历史中心</span>
+      </div>
+      <div class="nav-item" data-view="settings" onclick="showView('settings')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span class="lbl">设置</span>
+      </div>
+      <div class="nav-item" data-view="api" onclick="showView('api')">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="lbl">API 文档</span>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <div class="online">
+        <i class="dot" id="sbDot"></i>
+        <span id="sbStatusText">连接中…</span>
+      </div>
+      <div>v6.0 · Enterprise Console</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" onclick="toggleSidebar()">☰</button>
+      <div class="top-title">
+        <h1 class="page-title" id="pageTitle">收件箱</h1>
+        <div class="page-sub" id="pageSub">安全、轻量、快速收件</div>
+      </div>
+      <div class="top-right">
+        <div class="status" id="statusBadge"><i class="dot"></i>连接中</div>
+        <button class="logout" onclick="logout()">退出</button>
+      </div>
+    </header>
+
+    <!-- 1. Inbox View -->
+    <section class="view active" id="view-inbox">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar green"></i>
+          <div>
+            <h2>当前收件箱</h2>
+            <p id="inboxHint">邮件会自动刷新，点击邮件查看验证码</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-ghost btn-sm" onclick="refresh(true)">↻ 刷新</button>
+            <button class="btn btn-danger-ghost btn-sm" onclick="clearAll()">⌫ 清空</button>
+          </div>
+        </div>
+        <div class="mailbox-hero">
+          <div class="mailbox-icon">✉</div>
+          <div class="mailbox-address" id="curMailbox">
+            <strong>未设置收件箱</strong>
+            <small>去创建邮箱生成一个临时地址</small>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="copyCurrent()">复制</button>
+        </div>
+        <div class="toolbar" id="toolbarBar" style="display:none;margin-top:16px">
+          <input class="input grow" id="searchBox" placeholder="搜索发件人、主题、摘要…" oninput="renderMail()">
+          <div class="tabs">
+            <button class="tab active" data-filter="all" onclick="setFilter('all')">全部 <span class="n" id="cntAll">0</span></button>
+            <button class="tab" data-filter="unread" onclick="setFilter('unread')">未读 <span class="n" id="cntUnread">0</span></button>
+            <button class="tab" data-filter="code" onclick="setFilter('code')">验证码</button>
+            <button class="tab" data-filter="attach" onclick="setFilter('attach')">附件</button>
+          </div>
+        </div>
+        <div class="toolbar" id="batchBar" style="display:none;margin-top:12px">
+          <span style="color:var(--muted);font-size:12.5px;font-weight:600">已选 <b id="selCount" style="color:var(--accent)">0</b> 封</span>
+          <button class="btn btn-danger-ghost btn-sm" onclick="batchDel()">删除选中</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearSel()">取消选择</button>
+        </div>
+        <div class="mail-list" id="mailList">
+          <div class="empty">
+            <div>
+              <div class="empty-icon">✉</div>
+              先创建邮箱并设为收件箱<br>验证码会出现在这里
+            </div>
+          </div>
+        </div>
+        <div class="detail" id="mailDetail" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- 2. Create Mail View -->
+    <section class="view" id="view-create">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>创建邮箱地址</h2>
+            <p>无需预注册，生成后直接使用</p>
+          </div>
+        </div>
+        <div class="addr-card">
+          <div class="addr-display">
+            <div class="addr-text" id="addrText">生成中…</div>
+            <span class="addr-tag">TEMP MAIL</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>自定义前缀（可选）</label>
+              <input class="input" id="optPrefix" placeholder="随机生成">
+            </div>
+            <div class="field">
+              <label>域名</label>
+              <select class="select" id="optDomain">
+                <option value="">随机选择</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>子域层级</label>
+              <select class="select" id="optLevel">
+                <option value="0">根域名</option>
+                <option value="1">1 级</option>
+                <option value="2" selected>2 级</option>
+                <option value="3">3 级</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" onclick="genAddress()">⟳ 换一个</button>
+            <button class="btn btn-secondary" onclick="copyAddr()">复制地址</button>
+            <button class="btn btn-green" onclick="useAddr()">设为收件箱</button>
+          </div>
+        </div>
+        <div class="card-head" style="margin-top:28px;margin-bottom:12px">
+          <i class="head-bar"></i>
+          <div>
+            <h2>最近生成</h2>
+            <p>仅保存在当前浏览器</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-ghost btn-sm" onclick="clearHistory()">清空历史</button>
+          </div>
+        </div>
+        <div class="quick-grid" id="historyGrid"></div>
+        <div class="card-head" style="margin-top:28px;margin-bottom:12px">
+          <i class="head-bar"></i>
+          <div>
+            <h2>快速选择域名</h2>
+            <p>只显示当前有效域名</p>
+          </div>
+        </div>
+        <div class="quick-grid" id="quickDomains"></div>
+      </div>
+    </section>
+
+    <!-- 3. Send Mail View -->
+    <section class="view" id="view-send">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar green"></i>
+          <div>
+            <h2>写邮件</h2>
+            <p>使用已接入域名发送邮件</p>
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label>发件人</label>
+            <div class="toolbar">
+              <input class="input" id="sendPrefix" value="noreply" style="width:120px">
+              <span style="color:var(--muted);font-weight:700">@</span>
+              <select class="select grow" id="sendDomain"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>收件人</label>
+            <input class="input" id="sendTo" placeholder="recipient@example.com">
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>主题</label>
+          <input class="input" id="sendSubject" placeholder="邮件主题">
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>正文</label>
+          <textarea class="textarea" id="sendBody" placeholder="邮件正文…"></textarea>
+        </div>
+        <div class="toolbar" style="margin-top:16px">
+          <button class="btn btn-primary" id="sendBtn" onclick="sendMail()">发送邮件</button>
+          <span id="sendResult" style="color:var(--muted);font-size:12.5px;font-weight:600"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar green"></i>
+          <div>
+            <h2>发件记录</h2>
+            <p>最近摘要；完整记录统一在历史中心</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-ghost btn-sm" onclick="showView('history');setHistoryTab('sends')">查看完整发件历史</button>
+          </div>
+        </div>
+        <div id="sendLog">
+          <div class="empty"><div>暂无发件记录</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Domain Center View -->
+    <section class="view" id="view-domains">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>域名中心</h2>
+            <p id="domainsHint">自动检测 MX，无效域名自动移出 API 列表</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-secondary btn-sm" id="domainRefresh" onclick="refreshDomainHealth()">重新检测</button>
+          </div>
+        </div>
+        <div class="domain-grid" id="domainGrid"></div>
+      </div>
+    </section>
+
+    <!-- 5. API Keys View -->
+    <section class="view" id="view-keys">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>API 密钥</h2>
+            <p id="keyPermHint">主密码可管理，子 Key 仅收信</p>
+          </div>
+        </div>
+        <div class="toolbar" id="keyForm">
+          <input class="input grow" id="newKeyName" placeholder="名称，例如 automation-bot">
+          <input class="input grow" id="newKeyDomains" placeholder="域名范围（留空=全部）">
+          <input class="input" id="newKeyDays" type="number" min="1" placeholder="有效期天数" style="width:140px">
+          <button class="btn btn-primary" onclick="createKey()">创建 Key</button>
+        </div>
+        <div id="keyList">
+          <div class="empty"><div>加载中…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Audit Overview View -->
+    <section class="view" id="view-audit">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>审计总览</h2>
+            <p id="auditHint">仅主密码可查看 · 按需读取</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-secondary btn-sm" onclick="loadAudit(true)">刷新</button>
+          </div>
+        </div>
+        <div id="auditPermDenied" style="display:none">
+          <div class="empty">
+            <div>
+              <div class="empty-icon">⌑</div>
+              审计面板仅主密码可查看
+            </div>
+          </div>
+        </div>
+        <div id="auditBody">
+          <div class="audit-grid" id="auditStats"></div>
+          <div class="card-head" style="margin-top:28px;margin-bottom:12px">
+            <i class="head-bar green"></i>
+            <div>
+              <h2>近期邮局</h2>
+              <p>统一入口：收件、发件与归档动态</p>
+            </div>
+            <div class="head-right">
+              <span id="recentCount" style="font-size:12px;color:var(--muted);font-weight:600"></span>
+              <button class="btn btn-secondary btn-sm" id="liveRecentBtn" onclick="toggleRecentLive()">实时更新：关</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadRecentMails()">刷新</button>
+            </div>
+          </div>
+          <div id="recentList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. History Center View -->
+    <section class="view" id="view-history">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>历史中心</h2>
+            <p>近期动态、收件记录、历史邮箱与完整发件记录</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-secondary btn-sm" onclick="historyRescan()">重新扫描</button>
+            <button class="btn btn-danger-ghost btn-sm" onclick="historyCleanTest()">清理测试</button>
+            <button class="btn btn-ghost btn-sm" onclick="loadHistory()">刷新</button>
+          </div>
+        </div>
+        <div class="tabs history-tabs">
+          <button class="tab active" data-ht="overview" onclick="setHistoryTab('overview')">近期动态</button>
+          <button class="tab" data-ht="messages" onclick="setHistoryTab('messages')">收件记录</button>
+          <button class="tab" data-ht="mailboxes" onclick="setHistoryTab('mailboxes')">历史邮箱</button>
+          <button class="tab" data-ht="sends" onclick="setHistoryTab('sends')">发件记录</button>
+        </div>
+        <div class="toolbar" style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" onclick="toggleHistorySettings()">历史设置</button>
+          <button class="btn btn-ghost btn-sm" onclick="historyExportCurrent('json')">导出 JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="historyExportCurrent('csv')">导出 CSV</button>
+        </div>
+        <div class="toolbar" style="margin-top:10px">
+          <input class="input" id="historyViewName" placeholder="保存当前筛选名称" style="max-width:220px">
+          <button class="btn btn-ghost btn-sm" onclick="saveCurrentHistoryView()">保存筛选视图</button>
+          <select class="select" id="historySavedViews" style="min-width:220px" onchange="applySavedHistoryView()">
+            <option value="">已保存筛选</option>
+          </select>
+        </div>
+        <div id="historySettingsPanel" class="card" style="display:none;margin-top:14px">
+          <div class="card-head">
+            <i class="head-bar"></i>
+            <div>
+              <h2>历史设置</h2>
+              <p>展示策略和服务端保留策略统一在这里管理</p>
+            </div>
+          </div>
+          <div id="historySettingsForm">
+            <div class="empty">加载中…</div>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top:14px">
+          <input class="input grow" id="historySearch" placeholder="搜索邮箱、发件人、主题、验证码…" oninput="loadHistory()">
+          <select class="select" id="historyFilter" style="width:140px" onchange="loadHistory()">
+            <option value="">全部状态</option>
+            <option value="production">正式数据</option>
+            <option value="test">测试数据</option>
+            <option value="bounce">退信</option>
+          </select>
+          <select class="select" id="historyWindow" style="width:120px" onchange="loadHistory()">
+            <option value="">全部时间</option>
+            <option value="1">24 小时</option>
+            <option value="7">7 天</option>
+            <option value="30">30 天</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer" title="跨历史事件搜索">
+            <input id="historyIncludeArchived" type="checkbox" onchange="loadHistory()"> 含归档
+          </label>
+          <label class="switch" title="显示测试/系统记录">
+            <input id="historyShowTest" type="checkbox" onchange="loadHistory()">
+            <span class="slider"></span>
+          </label>
+          <span style="font-size:11.5px;color:var(--muted);font-weight:600">显示测试</span>
+        </div>
+        <div id="historyStats" class="audit-grid" style="margin-top:16px"></div>
+        <div id="historyList" style="margin-top:16px">
+          <div class="empty">加载中…</div>
+        </div>
+        <div class="detail" id="historyDetail" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- 8. API Docs View -->
+    <section class="view" id="view-api">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>API 调用手册</h2>
+            <p>现有 API 完整说明，不改变调用契约</p>
+          </div>
+          <div class="head-right">
+            <button class="btn btn-secondary btn-sm" onclick="copyApiDoc()">⧉ 复制全文</button>
+          </div>
+        </div>
+        <input class="input api-search" id="apiSearch" placeholder="搜索端点、标题、说明…" oninput="renderApiDoc()">
+        <div id="apiDocBody"></div>
+      </div>
+    </section>
+
+    <!-- 9. Settings View -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>运行状态</h2>
+            <p>当前浏览器与邮局状态</p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="num" id="stDomains">-</div>
+            <div class="label">有效域名</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="stMails">-</div>
+            <div class="label">当前邮件</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="stUnread">-</div>
+            <div class="label">未读</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="stKeys">-</div>
+            <div class="label">API 密钥</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>偏好设置</h2>
+            <p>界面与当前浏览器行为</p>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">
+            界面主题
+            <small>深色或浅色控制台</small>
+          </div>
+          <div class="theme">
+            <button id="themeDark" onclick="setTheme('dark')">深色</button>
+            <button id="themeLight" onclick="setTheme('light')">浅色</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">
+            自动刷新
+            <small>页面可见时每 15 秒刷新收件箱</small>
+          </div>
+          <label class="switch">
+            <input id="optAutoRefresh" type="checkbox" checked onchange="toggleAutoRefresh()">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">
+            当前凭证
+            <small>主密码或受限子 Key</small>
+          </div>
+          <span class="badge-count" id="credType" style="min-width:auto;padding:2px 10px;background:var(--accent-glow);color:var(--accent)">-</span>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">
+            本地缓存
+            <small>清除登录凭证并返回登录页</small>
+          </div>
+          <button class="btn btn-danger-ghost btn-sm" onclick="logout()">退出登录</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar green"></i>
+          <div>
+            <h2>回调与通知</h2>
+            <p>Webhook 配置集中管理；可订阅收件、验证码和扫描异常</p>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input class="input grow" id="whUrl" placeholder="https://your-service/callback">
+          <input class="input" id="whName" placeholder="名称" style="width:130px">
+          <input class="input" id="whEvents" placeholder="事件：message.received,verification.detected" style="min-width:240px">
+          <button class="btn btn-primary" onclick="whCreate()">添加</button>
+        </div>
+        <div id="whList" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar green"></i>
+          <div>
+            <h2>代理池</h2>
+            <p>NewAPI 随机代理源 · 网关每连接随机转发一个节点</p>
+          </div>
+        </div>
+        <div class="settings-row" style="border-bottom:0">
+          <div class="settings-label" id="proxyStatus">
+            加载中…
+            <small>代理池中的节点不在此展示</small>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top:8px">
+          <button class="btn btn-secondary btn-sm" onclick="proxyImportFile()">📄 导入 TXT</button>
+          <button class="btn btn-secondary btn-sm" onclick="proxyImportPaste()">📋 批量粘贴</button>
+          <button class="btn btn-danger-ghost btn-sm" onclick="proxyClear()">🗑 清空</button>
+          <input type="file" id="proxyFileInput" accept=".txt,text/plain" style="display:none" onchange="proxyImportFileSelected()">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <i class="head-bar"></i>
+          <div>
+            <h2>关于</h2>
+            <p>邮局控制台 v6.0</p>
+          </div>
+        </div>
+        <div style="color:var(--muted);font-size:12.5px;line-height:2">
+          Inbucket catch-all 收件 · mailrelay API 层<br>
+          邮件自动清理 · 验证码自动提取<br>
+          <span class="mono" style="color:var(--accent)">API contract preserved</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal Dialog (Fully Fixed & Centered) -->
+<div class="modal-mask" id="confirmMask" style="display:none">
+  <div class="modal">
+    <div class="modal-icon" id="confirmIcon">⌫</div>
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmMsg"></p>
+    <input class="modal-input" id="promptInput" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirmCancel">取消</button>
+      <button class="btn btn-danger" id="confirmOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const K = 'mail198_apikey', M = 'mail198_prefix', MA = 'mail198_mailbox_address', R = 'mail198_read', H = 'mail198_history', T = 'mail198_theme', V = 'mail198_view';
+let DOMAINS = [], MAILS = [], FILTER = 'all', SEL = new Set(), DETAIL_ID = null, reqSeq = 0, refreshBusy = false, autoTimer = null, IS_MASTER = false, apiCacheAt = 0, AUDIT_QUERY = '', SENDING = [], domainsTimer = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function getMailboxAddress() { return localStorage.getItem(MA) || ''; }
+function setMailboxAddress(x) { localStorage.setItem(MA, x); }
+function getKey() { return localStorage.getItem(K) || ''; }
+function setKey(x) { localStorage.setItem(K, x); }
+function getMailbox() { return localStorage.getItem(M) || ''; }
+function setMailbox(x) { localStorage.setItem(M, x); }
+
+function toast(msg, type = '') {
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+function fmtTime(x) {
+  if (!x) return '';
+  const d = new Date(x);
+  if (isNaN(d.getTime())) return x;
+  return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function rand(n) {
+  const c = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s = '';
+  for (let i = 0; i < n; i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+
+function readJson(key, def) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || JSON.stringify(def));
+  } catch {
+    return def;
+  }
+}
+
+function getRead() { return readJson(R, {}); }
+function markRead(p, id) {
+  let x = getRead();
+  x[p] = x[p] || {};
+  x[p][id] = 1;
+  const ks = Object.keys(x[p]);
+  if (ks.length > 500) {
+    for (const k of ks.slice(0, ks.length - 500)) delete x[p][k];
+  }
+  localStorage.setItem(R, JSON.stringify(x));
+}
+
+function api(path, opts = {}) {
+  const o = {
+    ...opts,
+    headers: {
+      'X-API-Key': getKey(),
+      ...(opts.headers || {})
+    }
+  };
+  return fetch(path, o).then(async r => {
+    if (r.status === 401) {
+      logout(true);
+      throw Error('认证已失效');
+    }
+    if (!r.ok) throw Error('请求失败 ' + r.status);
+    const ct = r.headers.get('content-type') || '';
+    return ct.includes('json') ? r.json() : r;
+  });
+}
+
+function confirmUI({ title = '确认操作', message = '', icon = '⌫', confirmText = '确认', danger = true }) {
+  return new Promise(resolve => {
+    const m = $('confirmMask'), ok = $('confirmOk'), cancel = $('confirmCancel'), ic = $('confirmIcon');
+    ic.textContent = icon;
+    ic.className = 'modal-icon' + (danger ? '' : ' primary');
+    $('confirmTitle').textContent = title;
+    $('confirmMsg').textContent = message;
+    ok.textContent = confirmText;
+    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    $('promptInput').style.display = 'none';
+
+    let done = false;
+    const close = v => {
+      if (done) return;
+      done = true;
+      m.classList.remove('show');
+      setTimeout(() => { m.style.display = 'none'; }, 210);
+      document.removeEventListener('keydown', keyHandler);
+      resolve(v);
+    };
+
+    const keyHandler = e => {
+      if (e.key === 'Escape') close(false);
+    };
+
+    ok.onclick = () => close(true);
+    cancel.onclick = () => close(false);
+    m.onclick = e => { if (e.target === m) close(false); };
+    document.addEventListener('keydown', keyHandler);
+
+    m.style.display = 'flex';
+    requestAnimationFrame(() => m.classList.add('show'));
+    ok.focus();
+  });
+}
+
+function promptUI({ title = '输入内容', message = '', value = '' }) {
+  return new Promise(resolve => {
+    const m = $('confirmMask'), ok = $('confirmOk'), cancel = $('confirmCancel'), input = $('promptInput'), ic = $('confirmIcon');
+    ic.textContent = '✎';
+    ic.className = 'modal-icon primary';
+    $('confirmTitle').textContent = title;
+    $('confirmMsg').textContent = message;
+    input.style.display = 'block';
+    input.value = value;
+    ok.textContent = '保存';
+    ok.className = 'btn btn-primary';
+
+    let done = false;
+    const close = v => {
+      if (done) return;
+      done = true;
+      input.style.display = 'none';
+      m.classList.remove('show');
+      setTimeout(() => { m.style.display = 'none'; }, 210);
+      document.removeEventListener('keydown', keyHandler);
+      resolve(v);
+    };
+
+    const keyHandler = e => {
+      if (e.key === 'Escape') close(null);
+      if (e.key === 'Enter') close(input.value.trim());
+    };
+
+    ok.onclick = () => close(input.value.trim());
+    cancel.onclick = () => close(null);
+    m.onclick = e => { if (e.target === m) close(null); };
+    document.addEventListener('keydown', keyHandler);
+
+    m.style.display = 'flex';
+    requestAnimationFrame(() => {
+      m.classList.add('show');
+      input.focus();
+      input.select();
+    });
+  });
+}
+
+function toggleSidebar() {
+  $('sidebar').classList.toggle('open');
+}
+
+function showView(v) {
+  const el = $('view-' + v);
+  if (!el) return;
+  window.scrollTo(0, 0);
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.toggle('active', x.dataset.view === v));
+  localStorage.setItem(V, v);
+
+  const meta = {
+    inbox: ['收件箱', '安全、轻量、快速收件'],
+    create: ['创建邮箱', '即时生成临时地址'],
+    send: ['发件', '使用已接入域名发送邮件'],
+    domains: ['域名中心', '健康状态与域名池管理'],
+    keys: ['API 密钥', '管理程序调用凭证'],
+    audit: ['审计总览', '系统数据与运维工具'],
+    settings: ['设置', '控制台偏好与状态'],
+    api: ['API 文档', '现有接口调用手册'],
+    history: ['历史中心', '收件、邮箱与发件历史']
+  }[v] || ['控制台', ''];
+
+  $('pageTitle').textContent = meta[0];
+  $('pageSub').textContent = meta[1];
+  if (innerWidth < 769) $('sidebar').classList.remove('open');
+
+  if (v === 'inbox') refresh();
+  if (v === 'create') {
+    fillDomainSelect();
+    renderHistory();
+    if (!$('addrText').dataset.addr) genAddress(false);
+  }
+  if (v === 'send') {
+    fillSendDomain();
+    loadSendLog();
+  }
+  if (v === 'domains') {
+    renderDomains();
+    startDomainsAuto();
+  } else {
+    stopDomainsAuto();
+  }
+  if (v === 'keys') loadKeys();
+  if (v === 'audit') {
+    loadAudit();
+    loadRecentMails();
+    if (liveRecent) startRecentLive();
+  } else {
+    stopRecentLive();
+  }
+  if (v === 'history') {
+    loadHistory();
+    loadSavedHistoryViews();
+  }
+  if (v === 'settings') {
+    renderStats();
+    loadWebhooks();
+    proxyLoadStatus();
+  }
+  if (v === 'api') renderApiDoc();
+}
+
+async function doLogin() {
+  const p = $('loginPwd').value.trim();
+  if (!p) {
+    $('loginErr').textContent = '请输入访问密码';
+    $('loginErr').classList.add('show');
+    return;
+  }
+  const b = $('loginBtn');
+  b.disabled = true;
+  b.textContent = '验证中…';
+  try {
+    const r = await fetch('/auth', { headers: { 'X-API-Key': p } });
+    if (!r.ok) throw Error(r.status === 401 ? '密码错误' : '服务暂不可用');
+    setKey(p);
+    $('loginOverlay').style.display = 'none';
+    $('mainApp').style.display = 'flex';
+    init();
+    toast('登录成功', 'ok');
+  } catch (e) {
+    $('loginErr').textContent = e.message === 'Failed to fetch' ? '无法连接服务，请检查网络或服务状态' : e.message;
+    $('loginErr').classList.add('show');
+  } finally {
+    b.disabled = false;
+    b.textContent = '进入邮箱';
+  }
+}
+
+function logout(silent = false) {
+  localStorage.removeItem(K);
+  localStorage.removeItem(MA);
+  if (autoTimer) clearInterval(autoTimer);
+  DOMAINS = [];
+  MAILS = [];
+  SEL.clear();
+  apiCacheAt = 0;
+  DETAIL_ID = null;
+  $('batchBar').style.display = 'none';
+  $('loginOverlay').style.display = 'grid';
+  $('mainApp').style.display = 'none';
+  $('loginPwd').value = '';
+  if (!silent) toast('已退出', 'ok');
+}
+
+async function loadDomains(force = false) {
+  if (!force && DOMAINS.length && Date.now() - apiCacheAt < 300000) return;
+  try {
+    const d = await api('/api/domains');
+    DOMAINS = d.domains || [];
+    SENDING = d.sending || [];
+    apiCacheAt = Date.now();
+    const inv = d.invalid || [];
+    $('navDomains').textContent = DOMAINS.length;
+    $('navDomains').classList.toggle('hide', !DOMAINS.length);
+    $('statusBadge').innerHTML = '<i class="dot"></i> ' + DOMAINS.length + ' 个域名';
+    $('sbDot').className = 'dot';
+    $('sbStatusText').textContent = DOMAINS.length + ' 个域名可用';
+    fillDomainSelect();
+    fillSendDomain();
+    renderQuick();
+    renderHistory();
+    if (inv.length) toast(inv.length + ' 个域名已自动移出调用列表', 'warn');
+  } catch (e) {
+    $('statusBadge').innerHTML = '<i class="dot off"></i> 离线';
+    $('sbDot').className = 'dot off';
+    $('sbStatusText').textContent = '连接失败';
+    throw e;
+  }
+}
+
+function fillDomainSelect() {
+  const s = $('optDomain');
+  if (!s) return;
+  const cur = s.value;
+  s.innerHTML = '<option value="">随机选择</option>' + DOMAINS.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if (DOMAINS.includes(cur)) s.value = cur;
+}
+
+function fillSendDomain() {
+  const s = $('sendDomain');
+  if (!s) return;
+  const cur = s.value, sendable = DOMAINS.filter(d => SENDING.includes(d));
+  s.innerHTML = sendable.length ? sendable.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('') : '<option value="">无可用发件域名</option>';
+  if (sendable.includes(cur)) s.value = cur;
+  else if (sendable.includes('example.com')) s.value = 'example.com';
+  else if (sendable.length) s.value = sendable[0];
+}
+
+function renderQuick() {
+  const g = $('quickDomains');
+  if (!g) return;
+  g.innerHTML = DOMAINS.length ? DOMAINS.map(d => `<button class="quick-btn" onclick="genForDomain('${esc(d)}')">◎ ${esc(d)}</button>`).join('') : '<div class="empty">暂无有效域名</div>';
+}
+
+function genForDomain(d) {
+  showView('create');
+  $('optDomain').value = d;
+  genAddress();
+}
+
+function addHistory(a) {
+  let h = readJson(H, []).filter(x => x !== a);
+  h.unshift(a);
+  localStorage.setItem(H, JSON.stringify(h.slice(0, 12)));
+}
+
+function renderHistory() {
+  const g = $('historyGrid'), h = readJson(H, []);
+  if (!g) return;
+  g.innerHTML = h.length ? h.map(a => `<button class="quick-btn" title="${esc(a)}" onclick="useHistory('${esc(a)}')">${esc(a)}</button>`).join('') : '<div style="color:var(--dim);font-size:12px">还没有生成记录</div>';
+}
+
+function clearHistory() {
+  localStorage.removeItem(H);
+  renderHistory();
+  toast('已清空生成历史', 'ok');
+}
+
+function useHistory(a) {
+  const [prefix] = a.split('@');
+  $('addrText').textContent = a;
+  $('addrText').dataset.addr = a;
+  $('addrText').dataset.prefix = prefix;
+  addHistory(a);
+  toast('已载入地址', 'ok');
+}
+
+function genAddress(save = true) {
+  if (!DOMAINS.length) {
+    toast('域名列表未加载', 'err');
+    return;
+  }
+  let d = $('optDomain').value || DOMAINS[Math.floor(Math.random() * DOMAINS.length)];
+  let p = $('optPrefix').value.trim() || rand(9);
+  if (!/^[a-zA-Z0-9._-]{1,32}$/.test(p)) {
+    toast('前缀仅限字母数字 . _ -（1-32 位）', 'err');
+    return;
+  }
+  const n = +($('optLevel').value || 2);
+  const a = n === 0 ? p + '@' + d : p + '@' + Array.from({length:n}, () => rand(3 + Math.floor(Math.random() * 5))).join('.') + '.' + d;
+  $('addrText').textContent = a;
+  $('addrText').dataset.addr = a;
+  $('addrText').dataset.prefix = p;
+  $('addrText').dataset.domain = d;
+  $('addrText').dataset.level = String(n);
+  if (save) addHistory(a);
+  renderHistory();
+}
+
+function copyAddr() {
+  const a = $('addrText').dataset.addr;
+  if (a) {
+    navigator.clipboard.writeText(a).then(() => toast('地址已复制', 'ok'));
+  } else toast('请先生成地址', 'err');
+}
+
+function copyCurrent() {
+  const a = getMailboxAddress() || getMailbox();
+  if (a) navigator.clipboard.writeText(a).then(() => toast('当前邮箱已复制', 'ok'));
+  else toast('还没有当前邮箱', 'err');
+}
+
+async function useAddr() {
+  const a = $('addrText').dataset.addr, p = $('addrText').dataset.prefix;
+  if (!a || !p) {
+    toast('请先生成邮箱', 'err');
+    return;
+  }
+  setMailbox(p);
+  setMailboxAddress(a);
+  try {
+    const r = await fetch('/api/wh/watch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ address: a })
+    });
+    if (!r.ok) throw Error('收件监听注册失败');
+  } catch {
+    toast('收件监听注册失败，请重试', 'warn');
+    return;
+  }
+  await syncHistoryMailbox(a, 'ui');
+  SEL.clear();
+  $('batchBar').style.display = 'none';
+  refresh(true);
+  showView('inbox');
+  toast('已设为收件箱', 'ok');
+}
+
+function setFilter(f) {
+  FILTER = f;
+  document.querySelectorAll('#toolbarBar .tab').forEach(x => x.classList.toggle('active', x.dataset.filter === f));
+  renderMail();
+}
+
+function codeOf(m) {
+  return m.verificationCode || extractCode(m.subject, m.body?.text || m.intro || '');
+}
+
+function extractCode(s, t) {
+  for (const x of [s || '', t || '']) {
+    let m = /(?:verification\s*code|verify\s*code|security\s*code|otp|pin|验证码|確認碼|确认码)[^A-Za-z0-9]{0,12}([A-Za-z0-9]{4,8})/i.exec(x);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+async function refresh(force = false) {
+  const p = getMailbox();
+  if (!p) {
+    $('mailList').innerHTML = '<div class="empty"><div><div class="empty-icon">✉</div>先创建邮箱并设为收件箱<br>验证码会出现在这里</div></div>';
+    $('toolbarBar').style.display = 'none';
+    $('curMailbox').innerHTML = '<strong>未设置收件箱</strong><small>去创建邮箱生成一个临时地址</small>';
+    return;
+  }
+  if (refreshBusy && !force) return;
+  refreshBusy = true;
+  const seq = ++reqSeq;
+  $('toolbarBar').style.display = 'flex';
+  const full = getMailboxAddress();
+  $('curMailbox').innerHTML = '<strong>' + esc(full || p + ' @ …') + '</strong><small>正在读取邮件…</small>';
+  try {
+    const a = await api('/api/v1/mailbox/' + encodeURIComponent(p));
+    if (seq !== reqSeq || p !== getMailbox()) return;
+    MAILS = Array.isArray(a) ? a : [];
+    $('curMailbox').innerHTML = '<strong>' + esc(full || p + ' @ 邮箱前缀') + '</strong><small>' + MAILS.length + ' 封邮件 · 邮件自动清理</small>';
+    renderMail();
+  } catch (e) {
+    if (seq === reqSeq) $('mailList').innerHTML = '<div class="empty"><div>⚠️ ' + esc(e.message) + '</div></div>';
+  } finally {
+    refreshBusy = false;
+  }
+}
+
+function renderMail() {
+  const q = ($('searchBox')?.value || '').toLowerCase().trim();
+  const read = getRead()[getMailbox()] || {};
+  let items = MAILS.map(m => ({ ...m, seen: m.seen || !!read[m.id] }));
+  if (q) items = items.filter(m => (m.from || '').toLowerCase().includes(q) || (m.subject || '').toLowerCase().includes(q) || (m.intro || '').toLowerCase().includes(q));
+  if (FILTER === 'unread') items = items.filter(m => !m.seen);
+  if (FILTER === 'code') items = items.filter(m => codeOf(m));
+  if (FILTER === 'attach') items = items.filter(m => (m.attachments || []).length || m.hasAttachments);
+
+  $('cntAll').textContent = MAILS.length;
+  $('cntUnread').textContent = MAILS.filter(m => !m.seen && !read[m.id]).length;
+  const unread = MAILS.filter(m => !m.seen && !read[m.id]).length;
+  $('navUnread').textContent = unread > 99 ? '99+' : unread;
+  $('navUnread').classList.toggle('hide', !unread);
+
+  if (!items.length) {
+    $('mailList').innerHTML = '<div class="empty"><div><div class="empty-icon">' + (MAILS.length ? '⌕' : '✉') + '</div>' + (MAILS.length ? '没有匹配邮件' : '暂无邮件') + '</div></div>';
+    return;
+  }
+
+  $('mailList').innerHTML = items.map(m => {
+    const id = String(m.id), c = codeOf(m), att = (m.attachments || []).length || m.hasAttachments;
+    return `<div class="mail-row ${m.seen ? '' : 'unread'}" onclick="openDetail('${esc(id)}')">
+      <input class="mail-check" type="checkbox" ${SEL.has(id) ? 'checked' : ''} onclick="event.stopPropagation();toggleSel('${esc(id)}')">
+      <span class="unread-dot ${m.seen ? 'read' : ''}"></span>
+      <div class="mail-main">
+        <div class="sender">${esc(m.from || '未知发件人')}</div>
+        <div class="subject">${esc(m.subject || '(无主题)')}</div>
+        <div class="preview">${c ? '<span class="mail-code">验证码 ' + esc(c) + '</span> · ' : ''}${att ? '<span class="attachment">📎 附件</span> · ' : ''}${esc(m.intro || '')}</div>
+      </div>
+      <div class="mail-side">
+        <span>${fmtTime(m.date || m.createdAt)}</span>
+        ${SEL.has(id) ? '<b style="color:var(--accent)">已选</b>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSel(id) {
+  SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+  $('batchBar').style.display = SEL.size ? 'flex' : 'none';
+  $('selCount').textContent = SEL.size;
+  renderMail();
+}
+
+async function openDetail(id) {
+  const p = getMailbox();
+  if (!p) return;
+  DETAIL_ID = id;
+  $('mailDetail').style.display = 'block';
+  $('mailDetail').innerHTML = '<div class="skeleton"></div>';
+  try {
+    const m = await api('/api/v1/mailbox/' + encodeURIComponent(p) + '/' + encodeURIComponent(id));
+    if (DETAIL_ID !== id || p !== getMailbox()) return;
+    markRead(p, id);
+    const text = m.body?.text || '', html = m.body?.html || '', c = codeOf({ ...m, body: { text } });
+    const copyTextId = stashCopy(text), copyCodeId = stashCopy(c || '');
+    $('mailDetail').innerHTML = `
+      <div class="detail-head">
+        <div class="detail-title">${esc(m.subject || '(无主题)')}</div>
+        <div class="detail-actions">
+          <button class="btn btn-ghost btn-sm" onclick="copyStored('${copyTextId}')">复制正文</button>
+          <button class="icon-btn" onclick="closeDetail()">×</button>
+        </div>
+      </div>
+      ${c ? `
+        <div class="code-banner">
+          <span>验证码</span>
+          <b class="code-value">${esc(c)}</b>
+          <button class="btn btn-green btn-sm" style="margin-left:auto" onclick="copyStored('${copyCodeId}')">复制验证码</button>
+        </div>` : ''}
+      <div class="detail-meta">
+        <span><b>发件人</b> ${esc(m.from || '-')}</span>
+        <span><b>收件人</b> ${esc((m.to || []).join(', ') || '-')}</span>
+        <span><b>时间</b> ${esc(fmtTime(m.date))}</span>
+        <span><b>大小</b> ${m.size ? Math.round(m.size / 1024) + ' KB' : '-'}</span>
+      </div>
+      <div class="body-tabs">
+        <button class="btn btn-secondary btn-sm" onclick="showBodyTab('text')">纯文本</button>
+        ${html ? `<button class="btn btn-ghost btn-sm" onclick="showBodyTab('html')">HTML</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="showSource('${esc(id)}')">查看原文</button>
+        <button class="btn btn-danger-ghost btn-sm" style="margin-left:auto" onclick="deleteMail('${esc(id)}')">删除</button>
+      </div>
+      <div id="bodyText" class="body-pane">${esc(text) || '（空内容）'}</div>
+      <iframe id="bodyHtml" class="body-frame" sandbox="" style="display:none"></iframe>
+    `;
+    if (html) $('bodyHtml').srcdoc = html;
+    renderMail();
+  } catch (e) {
+    $('mailDetail').innerHTML = '<div class="empty">读取失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function showBodyTab(t) {
+  $('bodyText').style.display = t === 'text' ? 'block' : 'none';
+  $('bodyHtml').style.display = t === 'html' ? 'block' : 'none';
+}
+
+function closeDetail() {
+  DETAIL_ID = null;
+  $('mailDetail').style.display = 'none';
+}
+
+function copyTextSafe(t) {
+  navigator.clipboard.writeText(t || '').then(() => toast('已复制', 'ok')).catch(() => toast('复制失败', 'err'));
+}
+
+const COPY_CACHE = {};
+function stashCopy(t) {
+  const keys = Object.keys(COPY_CACHE);
+  if (keys.length > 100) delete COPY_CACHE[keys[0]];
+  const id = 'cp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+  COPY_CACHE[id] = t || '';
+  return id;
+}
+function copyStored(id) {
+  copyTextSafe(COPY_CACHE[id] || '');
+}
+
+async function showSource(id) {
+  try {
+    const r = await api('/v1/sources/' + encodeURIComponent(id) + '?address=' + encodeURIComponent(getMailbox()));
+    const x = typeof r === 'string' ? r : (r.data?.data || r.data || r);
+    $('bodyText').style.display = 'block';
+    $('bodyHtml').style.display = 'none';
+    $('bodyText').textContent = typeof x === 'string' ? x : JSON.stringify(x, null, 2);
+    toast('已加载原文', 'ok');
+  } catch {
+    toast('原文获取失败', 'err');
+  }
+}
+
+async function deleteMail(id) {
+  if (!await confirmUI({ title: '删除邮件', message: '删除后无法恢复。确定删除这封邮件吗？', icon: '⌫', confirmText: '删除', danger: true })) return;
+  try {
+    await api('/api/v1/mailbox/' + encodeURIComponent(getMailbox()) + '/' + encodeURIComponent(id), { method: 'DELETE' });
+    closeDetail();
+    toast('邮件已删除', 'ok');
+    refresh(true);
+  } catch {
+    toast('删除失败', 'err');
+  }
+}
+
+function clearSel() {
+  SEL.clear();
+  renderMail();
+}
+
+async function batchDel() {
+  const ids = [...SEL];
+  if (!ids.length) return;
+  if (!await confirmUI({ title: '删除选中邮件', message: '将删除选中的 ' + ids.length + ' 封邮件，操作不可恢复。', icon: '⌫', confirmText: '删除 ' + ids.length + ' 封', danger: true })) return;
+  await Promise.all(ids.map(id => api('/api/v1/mailbox/' + encodeURIComponent(getMailbox()) + '/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {})));
+  SEL.clear();
+  closeDetail();
+  toast('已删除选中邮件', 'ok');
+  refresh(true);
+}
+
+async function clearAll() {
+  if (!getMailbox() || !MAILS.length) return;
+  if (!await confirmUI({ title: '清空当前收件箱', message: '将删除当前邮箱中的全部 ' + MAILS.length + ' 封邮件，操作不可恢复。', icon: '⌫', confirmText: '清空全部', danger: true })) return;
+  try {
+    await api('/api/v1/mailbox/' + encodeURIComponent(getMailbox()), { method: 'DELETE' });
+    closeDetail();
+    toast('收件箱已清空', 'ok');
+    refresh(true);
+  } catch {
+    toast('清空失败', 'err');
+  }
+}
+
+async function loadSendLog() {
+  try {
+    const r = await fetch('/send/log', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      $('sendLog').innerHTML = '<div class="empty">发件记录仅主密码可查看</div>';
+      return;
+    }
+    if (!r.ok) throw Error('加载失败');
+    const d = await r.json();
+    $('sendLog').innerHTML = d.count ? d.log.map(x => `
+      <div class="key-row">
+        <span>${esc(x.from)}</span>
+        <span class="key-value">→ ${esc(x.to)} · ${esc(x.subject)}</span>
+        <span class="key-meta">${esc(x.time)}</span>
+        <span class="badge-count" style="background:${x.status === 'ok' ? 'var(--green)' : 'var(--red)'}">${x.status === 'ok' ? 'OK' : 'FAIL'}</span>
+      </div>
+    `).join('') : '<div class="empty">暂无发件记录</div>';
+  } catch {
+    $('sendLog').innerHTML = '<div class="empty">发件记录加载失败</div>';
+  }
+}
+
+async function sendMail() {
+  const to = $('sendTo').value.trim(), subject = $('sendSubject').value.trim(), text = $('sendBody').value.trim();
+  const from_domain = $('sendDomain').value, from_prefix = $('sendPrefix').value.trim() || 'noreply';
+  if (!from_domain || !SENDING.includes(from_domain)) {
+    toast('当前域名无发件权限', 'err');
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    toast('请输入有效的收件人邮箱', 'err');
+    return;
+  }
+  if (!from_prefix || !/^[a-zA-Z0-9._-]+$/.test(from_prefix)) {
+    toast('发件前缀格式无效', 'err');
+    return;
+  }
+  if (subject.length > 200) {
+    toast('主题不能超过 200 个字符', 'err');
+    return;
+  }
+  if (text.length > 100000) {
+    toast('正文不能超过 100000 个字符', 'err');
+    return;
+  }
+  const b = $('sendBtn');
+  b.disabled = true;
+  b.textContent = '发送中…';
+  try {
+    const r = await fetch('/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ to, subject, text, from_domain, from_prefix })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      $('sendResult').textContent = '仅主密码可发件';
+      toast('仅主密码可发件', 'err');
+      return;
+    }
+    if (!d.ok) throw Error(d.error || '发送失败');
+    $('sendResult').textContent = d.msg || '发送成功';
+    toast('邮件已发送', 'ok');
+    $('sendBody').value = '';
+    loadSendLog();
+  } catch (e) {
+    $('sendResult').textContent = e.message;
+    toast('发送失败', 'err');
+  } finally {
+    b.disabled = false;
+    b.textContent = '发送邮件';
+  }
+}
+
+async function renderDomains(silent = false) {
+  const g = $('domainGrid');
+  let rows = null, checkedAt = '';
+  try {
+    const r = await fetch('/api/domains/status', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 200) {
+      const d = await r.json();
+      rows = d.data || [];
+      checkedAt = d.checked_at || '';
+    }
+  } catch {}
+
+  if (rows) {
+    g.innerHTML = rows.map(r => {
+      const ok = r.valid === true, pending = r.valid == null;
+      const c = pending ? 'var(--amber)' : ok ? 'var(--green)' : 'var(--red)';
+      return `
+        <div class="domain-card ${ok ? '' : 'invalid'} ${r.enabled === false ? 'disabled' : ''}">
+          <div class="domain-name">◎ ${esc(r.domain)}</div>
+          <div class="domain-status" style="color:${c}">
+            <i class="dot" style="background:${c};box-shadow:none"></i>
+            ${r.enabled === false ? '<span style="color:var(--dim)">已停用</span>' : pending ? '检测中' : ok ? '有效' : '无效'}
+            · MX ${pending ? '…' : (r.mx_ok ? '✓' : '×')}
+            · 通配 ${pending ? '…' : (r.wild_ok ? '✓' : '×')}
+            · 发件 ${r.sending ? '✓' : '✗'}
+          </div>
+          <div class="domain-info">
+            ${esc(r.mx || '无 MX')}<br>${esc(r.wildcard_mx || '无通配 MX')}
+          </div>
+          <div class="domain-actions">
+            ${r.enabled === false ? '' : (ok ? `<button class="btn btn-secondary btn-sm" onclick="genForDomain('${esc(r.domain)}')">生成地址</button>` : '<button class="btn btn-secondary btn-sm" disabled>不可用</button>')}
+            <button class="btn btn-ghost btn-sm" onclick="copyTextSafe('${esc(r.domain)}')">复制</button>
+            <button class="btn ${r.enabled === false ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleDomain('${esc(r.domain)}',${r.enabled !== false})">${r.enabled === false ? '启用' : '停用'}</button>
+            ${r.enabled === false ? '' : `<button class="btn btn-ghost btn-sm" onclick="toggleSend('${esc(r.domain)}',${r.sending !== false})">${r.sending ? '停发' : '发件'}</button>`}
+            <button class="btn btn-danger-ghost btn-sm" onclick="deleteDomain('${esc(r.domain)}')">删除</button>
+          </div>
+        </div>
+      `;
+    }).join('') + '<div style="grid-column:1/-1;color:var(--dim);font-size:11.5px;margin-top:4px">检测时间：' + esc(checkedAt || '-') + ' · 停用域名不进入 API 调用列表，无效域名自动移出 · 每日自动检测 · 可点「重新检测」立即刷新</div>';
+  } else {
+    g.innerHTML = DOMAINS.map(d => `
+      <div class="domain-card">
+        <div class="domain-name">◎ ${esc(d)}</div>
+        <div class="domain-status" style="color:var(--green)">
+          <i class="dot" style="background:var(--green)"></i> 可用
+        </div>
+        <div class="domain-actions">
+          <button class="btn btn-secondary btn-sm" onclick="genForDomain('${esc(d)}')">生成地址</button>
+          <button class="btn btn-ghost btn-sm" onclick="copyTextSafe('${esc(d)}')">复制</button>
+        </div>
+      </div>
+    `).join('') + '<div style="grid-column:1/-1;color:var(--dim);font-size:11.5px">子 Key 仅显示当前可用域名</div>';
+  }
+}
+
+async function refreshDomainHealth() {
+  const b = $('domainRefresh');
+  b.disabled = true;
+  b.textContent = '检测中…';
+  try {
+    const r = await fetch('/api/audit/health', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      toast('仅主密码可检测', 'err');
+      return;
+    }
+    if (!r.ok) throw Error('检测失败');
+    await loadDomains(true);
+    renderDomains();
+    toast('域名状态已更新', 'ok');
+  } catch (e) {
+    toast('检测失败', 'err');
+  } finally {
+    b.disabled = false;
+    b.textContent = '重新检测';
+  }
+}
+
+async function toggleSend(d, off) {
+  const willEnable = !off && !DOMAINS.includes(d);
+  if (!await confirmUI({
+    title: (off ? '停用发件 ' : '启用发件 ') + d + '？',
+    message: off ? '停用后该域名不再出现在发件功能中，已发送不受影响。' : '启用后该域名可用于发件。' + (willEnable ? '\n（域名当前停用，将一并启用）' : ''),
+    icon: off ? '⏸' : '✉',
+    confirmText: off ? '停用发件' : '启用发件',
+    danger: off
+  })) return;
+  try {
+    const r = await fetch('/api/domains/' + encodeURIComponent(d), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ sending: !off })
+    });
+    if (r.status === 401) {
+      toast('仅主密码可操作', 'err');
+      return;
+    }
+    if (!r.ok) throw Error('操作失败');
+    await loadDomains(true);
+    renderDomains();
+    toast((off ? '已停用发件 ' : '已启用发件 ') + d, 'ok');
+  } catch (e) {
+    toast('操作失败：' + e.message, 'err');
+  }
+}
+
+function startDomainsAuto() {
+  stopDomainsAuto();
+  domainsTimer = setInterval(() => { renderDomains(true); }, 86400000);
+}
+
+function stopDomainsAuto() {
+  if (domainsTimer) {
+    clearInterval(domainsTimer);
+    domainsTimer = null;
+  }
+}
+
+async function toggleDomain(d, disable) {
+  if (!await confirmUI({
+    title: (disable ? '停用域名 ' : '启用域名 ') + d + '？',
+    message: disable ? '停用后 API 创建/发件/域名列表立即移除该域名，收信不受影响。\n可随时重新启用。' : '启用后该域名重新进入 API 调用列表。',
+    icon: disable ? '⏸' : '▶',
+    confirmText: disable ? '停用' : '启用',
+    danger: disable
+  })) return;
+  try {
+    const r = await fetch('/api/domains/' + encodeURIComponent(d), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ enabled: !disable })
+    });
+    if (r.status === 401) {
+      toast('仅主密码可操作', 'err');
+      return;
+    }
+    if (!r.ok) throw Error('操作失败');
+    await loadDomains(true);
+    renderDomains();
+    toast((disable ? '已停用 ' : '已启用 ') + d, 'ok');
+  } catch (e) {
+    toast('操作失败：' + e.message, 'err');
+  }
+}
+
+async function deleteDomain(d) {
+  if (!await confirmUI({
+    title: '删除域名 ' + d + '？',
+    message: '删除后将从域名池、创建/发件下拉、API 列表和子 Key 权限中移除。\nCF DNS 记录不会被修改。',
+    icon: '⌫',
+    confirmText: '删除域名',
+    danger: true
+  })) return;
+  try {
+    await api('/api/domains/' + encodeURIComponent(d), { method: 'DELETE' });
+    toast('已删除 ' + d, 'ok');
+    await loadDomains(true);
+    renderDomains();
+  } catch (e) {
+    toast('删除失败：' + e.message, 'err');
+  }
+}
+
+async function loadKeys() {
+  try {
+    const r = await fetch('/api/keys', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      IS_MASTER = false;
+      $('keyForm').style.display = 'none';
+      $('keyPermHint').textContent = '子 Key 模式 · 仅可调用 API 收信';
+      $('credType').textContent = '子 Key';
+      $('keyList').innerHTML = '<div class="empty"><div><div class="empty-icon">⌕</div>当前凭证为子 Key<br>管理 Key 需要主密码</div></div>';
+      return;
+    }
+    if (!r.ok) throw Error('加载失败');
+    const d = await r.json();
+    IS_MASTER = true;
+    $('keyForm').style.display = 'flex';
+    $('keyPermHint').textContent = '主密码模式 · 完整管理权限';
+    $('credType').textContent = '主密码';
+    $('keyList').innerHTML = d.keys?.length ? d.keys.map(k => `
+      <div class="key-row">
+        <div class="key-name">${esc(k.name)}</div>
+        <div class="key-value">${esc(k.value)}</div>
+        <div class="key-meta">${esc(k.created)}${k.last_used_at ? ' · 最近 ' + esc(k.last_used_at) : ' · 未使用'}${k.calls ? ' · ' + k.calls + ' 次' : ''}${k.domains?.length ? ' · 限 ' + esc(k.domains.join(',')) : ''}${fmtExpiry(k.expires_at)}</div>
+        <div class="row-actions">
+          <button class="icon-btn" title="复制" onclick="copyTextSafe('${esc(k.value)}')">⧉</button>
+          <button class="icon-btn" title="重置" onclick="resetKey('${esc(k.id)}')">↻</button>
+          <button class="icon-btn" title="改名" onclick="renameKey('${esc(k.id)}')">✎</button>
+          <button class="icon-btn" title="删除" onclick="deleteKey('${esc(k.id)}')">×</button>
+        </div>
+      </div>
+    `).join('') : '<div class="empty">暂无 API Key</div>';
+  } catch (e) {
+    $('keyList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  }
+}
+
+function fmtExpiry(x) {
+  return x ? ' · 过期 ' + new Date(x * 1000).toLocaleDateString('zh-CN') : '';
+}
+
+async function createKey() {
+  const body = { name: $('newKeyName').value.trim() || 'key' };
+  if ($('newKeyDomains').value.trim()) body.domains = $('newKeyDomains').value.trim();
+  if ($('newKeyDays').value) body.expires_days = +$('newKeyDays').value;
+  try {
+    const r = await fetch('/api/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if (!d.ok) throw Error(d.error || '创建失败');
+    toast('新 Key：' + d.key.value, 'ok');
+    copyTextSafe(d.key.value);
+    $('newKeyName').value = '';
+    $('newKeyDomains').value = '';
+    $('newKeyDays').value = '';
+    loadKeys();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function resetKey(id) {
+  if (!await confirmUI({ title: '重新生成 API Key', message: '旧 Key 会立即失效，使用它的程序需要更新凭证。', icon: '↻', confirmText: '重新生成', danger: true })) return;
+  try {
+    const r = await api('/api/keys/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reset: true })
+    });
+    toast('新 Key：' + r.key.value, 'ok');
+    copyTextSafe(r.key.value);
+    loadKeys();
+  } catch {
+    toast('重置失败', 'err');
+  }
+}
+
+async function renameKey(id) {
+  const n = await promptUI({ title: '修改 Key 名称', message: '输入新的 Key 名称。', value: '' });
+  if (!n) return;
+  try {
+    await api('/api/keys/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n })
+    });
+    toast('已改名', 'ok');
+    loadKeys();
+  } catch {
+    toast('改名失败', 'err');
+  }
+}
+
+async function deleteKey(id) {
+  if (!await confirmUI({ title: '删除 API Key', message: '使用该 Key 的程序将立即失去访问权限。', icon: '⌫', confirmText: '删除', danger: true })) return;
+  try {
+    await api('/api/keys/' + encodeURIComponent(id), { method: 'DELETE' });
+    toast('Key 已删除', 'ok');
+    loadKeys();
+  } catch {
+    toast('删除失败', 'err');
+  }
+}
+
+function auditStat(label, value, sub) {
+  return `<div class="stat">
+    <div class="num">${esc(value)}</div>
+    <div class="label">${esc(label)}</div>
+    <div class="hint">${esc(sub || '')}</div>
+  </div>`;
+}
+
+let liveRecent = false, recentTimer = null, _recentCache = [];
+
+async function loadRecentMails() {
+  try {
+    const r = await fetch('/api/audit/recent', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      $('recentList').innerHTML = '<div class="empty"><div>仅主密码可查看近期邮件</div></div>';
+      return;
+    }
+    const d = await r.json(), ms = d.data?.mails || [];
+    _recentCache = ms;
+    $('recentCount').textContent = ms.length + ' 封';
+    if (!ms.length) {
+      $('recentList').innerHTML = '<div class="empty"><div><div class="empty-icon">✉</div>暂无邮件 · 邮件保留 5 分钟</div></div>';
+      return;
+    }
+    $('recentList').innerHTML = ms.map((m, i) => {
+      const hasCode = /[0-9]{4,6}/.test(m.subject || '');
+      const isOut = m.type === 'out';
+      return `
+        <div class="recent-card" id="recentCard${i}" onclick="openRecent(${i})">
+          <div class="recent-ico ${isOut ? 'out' : ''}">${isOut ? '➤' : '✉'}</div>
+          <div class="recent-body">
+            <div class="recent-subj"><span class="mail-direction ${isOut ? 'out' : 'in'}">${isOut ? '↑ 发件' : '↓ 收件'}</span>${esc(m.subject || '(无主题)')}</div>
+            <div class="recent-meta"><b>发件方</b> ${esc(m.from || '-')} <span style="color:var(--accent)">→</span> <b>收件方</b> ${esc(m.to || '-')}</div>
+          </div>
+          <div class="recent-right">
+            ${isOut ? `<span class="recent-tag ${m.status === 'ok' ? 'code' : ''}">${m.status === 'ok' ? '已发送' : '失败'}</span>` : `<span class="recent-tag ${hasCode ? 'code' : ''}">${hasCode ? '验证码 ' : ''}${Math.round(m.size / 1024)} KB</span>`}
+            <span class="recent-tag" style="border:none;background:transparent;padding:0">${esc(m.mtime)}</span>
+            <span class="recent-arrow">▸</span>
+          </div>
+        </div>
+        <div class="recent-detail" id="recentDetail${i}" style="display:none"></div>
+      `;
+    }).join('');
+  } catch {}
+}
+
+async function openRecent(i) {
+  const m = _recentCache[i];
+  if (!m) return;
+  const card = $('recentCard' + i), box = $('recentDetail' + i);
+  if (box.style.display === 'block') {
+    box.style.display = 'none';
+    card.classList.remove('open');
+    return;
+  }
+  const isOut = m.type === 'out';
+  card.classList.add('open');
+  if (box.dataset.loaded) {
+    box.style.display = 'block';
+    return;
+  }
+  if (!m.path) {
+    box.innerHTML = `
+      <div class="recent-detail-inner">
+        <div class="recent-detail-head"><span class="mail-direction ${isOut ? 'out' : 'in'}">${isOut ? '↑ 发件' : '↓ 收件'}</span>${isOut ? '邮件发送记录' : '邮件接收记录'}</div>
+        <div class="route-line"><div class="route-party"><small>发件方</small><strong>${esc(m.from || '-')}</strong></div><span class="route-arrow">→</span><div class="route-party"><small>收件方</small><strong>${esc(m.to || '-')}</strong></div></div>
+        <div class="recent-detail-subj">${esc(m.subject || '(无主题)')}</div>
+        <div class="mail-body" style="color:var(--muted)">${m.status === 'ok' ? '✓ 已发送' : '✗ 发送失败'}</div>
+      </div>
+    `;
+    box.dataset.loaded = '1';
+    box.style.display = 'block';
+    return;
+  }
+  box.innerHTML = '<div class="empty" style="padding:10px">加载中…</div>';
+  box.style.display = 'block';
+  try {
+    const detailURL = m.history_id ? ('/api/audit/recent/message?history_id=' + encodeURIComponent(m.history_id)) : ('/api/audit/recent/message?path=' + encodeURIComponent(m.path));
+    const r = await fetch(detailURL, { headers: { 'X-API-Key': getKey() } });
+    if (!r.ok) {
+      let msg = '邮件已被清理';
+      try {
+        const e = await r.json();
+        msg = e.error || msg;
+      } catch {}
+      box.innerHTML = '<div class="empty" style="padding:10px">' + esc(msg) + '，历史元数据仍保留</div>';
+      loadRecentMails();
+      return;
+    }
+    const d = await r.json(), x = d.data || {};
+    let body = '<div class="mail-body">' + esc(x.text || '').replace(/\\n/g, '<br>') + '</div>';
+    if (x.verificationCode) body = '<div class="code-badge">验证码 <b>' + esc(x.verificationCode) + '</b></div>' + body;
+    box.innerHTML = `
+      <div class="recent-detail-inner">
+        <div class="recent-detail-head"><span class="mail-direction ${isOut ? 'out' : 'in'}">${isOut ? '↑ 发件' : '↓ 收件'}</span>${isOut ? '邮件发送记录' : '邮件接收记录'}</div>
+        <div class="route-line"><div class="route-party"><small>发件方</small><strong>${esc(x.from || m.from || '-')}</strong></div><span class="route-arrow">→</span><div class="route-party"><small>收件方</small><strong>${esc(x.to || m.to || '-')}</strong></div></div>
+        <div class="recent-detail-subj">${esc(x.subject || '(无主题)')}</div>
+        ${body}
+      </div>
+    `;
+    box.dataset.loaded = '1';
+  } catch {
+    box.innerHTML = '<div class="empty" style="padding:10px">加载失败</div>';
+  }
+}
+
+function toggleRecentLive() {
+  liveRecent = !liveRecent;
+  if (liveRecent) {
+    startRecentLive();
+    $('liveRecentBtn').textContent = '实时更新：开';
+  } else {
+    stopRecentLive();
+    $('liveRecentBtn').textContent = '实时更新：关';
+  }
+  loadRecentMails();
+}
+
+function startRecentLive() {
+  if (recentTimer) return;
+  recentTimer = setInterval(loadRecentMails, 15000);
+}
+
+function stopRecentLive() {
+  if (recentTimer) {
+    clearInterval(recentTimer);
+    recentTimer = null;
+  }
+}
+
+async function loadAudit() {
+  const denied = $('auditPermDenied'), body = $('auditBody');
+  try {
+    const r = await fetch('/api/audit/overview', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      denied.style.display = 'block';
+      body.style.display = 'none';
+      return;
+    }
+    const d = await r.json(), x = d.data, s = x.stats || {}, sys = x.system || {};
+    denied.style.display = 'none';
+    body.style.display = 'block';
+    $('auditStats').innerHTML =
+      auditStat('累计创建邮箱', s.v1_accounts_created || 0, '服务累计') +
+      auditStat('观察邮件', s.mails_observed || 0, 'API 读取') +
+      auditStat('API 调用', s.api_calls || 0, '全局请求') +
+      auditStat('审计查询', s.audit_queries || 0, '管理查询') +
+      auditStat('内存', (sys.mem?.total_mb - (sys.mem?.available_mb || 0)) + ' MB', '可用 ' + (sys.mem?.available_mb || 0) + ' MB') +
+      auditStat('运行时长', fmtUptime(sys.uptime_s || 0), '服务器');
+  } catch {
+    denied.style.display = 'block';
+    body.style.display = 'none';
+    $('auditHint').textContent = '审计数据加载失败';
+  }
+}
+
+function fmtUptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600);
+  return d ? d + '天 ' + h + '时' : h + '时 ' + Math.floor(s % 3600 / 60) + '分';
+}
+
+async function proxyLoadStatus() {
+  const b = $('proxyStatus');
+  if (!b) return;
+  try {
+    const r = await fetch('/api/proxy-pool', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      b.textContent = '代理池仅主密码可管理';
+      return;
+    }
+    if (!r.ok) throw Error('加载失败');
+    const d = await r.json(), total = d.count || 0, on = (d.proxies || []).filter(p => p.enabled).length;
+    b.innerHTML = '代理池：<strong>' + total + '</strong> 个节点（启用 ' + on + '）';
+  } catch {
+    b.textContent = '代理池加载失败';
+  }
+}
+
+async function proxyImportText(text) {
+  text = (text || '').trim();
+  if (!text) return toast('没有可导入的内容', 'err');
+  try {
+    const r = await fetch('/api/proxy-pool/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ text })
+    });
+    if (r.status === 401) {
+      toast('仅主密码可导入', 'err');
+      return;
+    }
+    const d = await r.json();
+    if (!d.ok) throw Error(d.error || '导入失败');
+    let msg = '已导入 ' + d.added + ' 条';
+    if (d.skipped) msg += '，跳过重复 ' + d.skipped;
+    if (d.invalid?.length) msg += '，无效 ' + d.invalid.length + ' 条';
+    toast(msg, d.added ? 'ok' : 'warn');
+    proxyLoadStatus();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+function proxyImportFile() {
+  const inp = $('proxyFileInput');
+  if (inp) {
+    inp.value = '';
+    inp.click();
+  }
+}
+
+async function proxyImportFileSelected() {
+  const inp = $('proxyFileInput'), f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  try {
+    proxyImportText(await f.text());
+  } catch {
+    toast('读取文件失败', 'err');
+  }
+}
+
+async function proxyImportPaste() {
+  const v = await promptUI({ title: '批量导入代理', message: '每行一个代理地址，格式 http://user:pass@host:port', value: '' });
+  if (v == null) return;
+  proxyImportText(v);
+}
+
+async function proxyClear() {
+  if (!await confirmUI({ title: '清空代理池', message: '将删除全部代理节点，NewAPI 随机代理将无节点可用。确定清空吗？', icon: '⌫', confirmText: '清空', danger: true })) return;
+  try {
+    const r = await fetch('/api/proxy-pool', { method: 'DELETE', headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      toast('仅主密码可清空', 'err');
+      return;
+    }
+    if (!r.ok) throw Error('清空失败');
+    toast('代理池已清空', 'ok');
+    proxyLoadStatus();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function loadWebhooks() {
+  try {
+    const r = await fetch('/api/wh', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      $('whList').innerHTML = '<div style="color:var(--dim);font-size:12px;padding:8px 0">Webhook 仅主密码可配置</div>';
+      return;
+    }
+    const d = await r.json(), ws = d.webhooks || [];
+    $('whList').innerHTML = ws.length ? ws.map(w => `
+      <div class="webhook-row">
+        <span class="key-name">${esc(w.name || 'webhook')}</span>
+        <span class="key-value">${esc(w.url)}</span>
+        <span class="key-meta">${w.events?.length ? esc(w.events.join(',')) : '全部事件'}</span>
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-sm" onclick="whTest('${esc(w.id)}')">测试</button>
+          <button class="btn btn-danger-ghost btn-sm" onclick="whDelete('${esc(w.id)}')">删除</button>
+        </div>
+      </div>
+    `).join('') : '<div style="color:var(--dim);font-size:12px;padding:8px 0">暂无 Webhook</div>';
+  } catch {}
+}
+
+async function whCreate() {
+  const url = $('whUrl').value.trim(), name = $('whName').value.trim() || 'webhook';
+  const events = ($('whEvents')?.value || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!url) return toast('请输入 URL', 'err');
+  try {
+    const r = await fetch('/api/wh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ url, name, events })
+    });
+    if (r.status === 401) {
+      toast('仅主密码可添加', 'err');
+      return;
+    }
+    const d = await r.json();
+    if (!d.ok) throw Error(d.error || '添加失败');
+    $('whUrl').value = '';
+    $('whName').value = '';
+    if ($('whEvents')) $('whEvents').value = '';
+    toast('Webhook 已添加', 'ok');
+    loadWebhooks();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function whDelete(id) {
+  if (!await confirmUI({ title: '删除 Webhook', message: '删除后将停止该回调接收邮件事件。', icon: '⌫', confirmText: '删除', danger: true })) return;
+  try {
+    const r = await fetch('/api/wh/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      toast('仅主密码可删除', 'err');
+      return;
+    }
+    if (!r.ok) throw Error('删除失败');
+    toast('Webhook 已删除', 'ok');
+    loadWebhooks();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function whTest(id) {
+  try {
+    const r = await fetch('/api/wh/' + encodeURIComponent(id) + '/test', { method: 'POST', headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      toast('仅主密码可测试', 'err');
+      return;
+    }
+    const d = await r.json();
+    toast(d.ok ? '测试已发送' : '测试失败', d.ok ? 'ok' : 'err');
+  } catch {
+    toast('测试失败', 'err');
+  }
+}
+
+const API_DOCS = [
+  {
+    cat: '收件 API',
+    desc: '创建邮箱、查收邮件、读取验证码',
+    items: [
+      ['GET', '/v1/domains', '有效域名列表', '返回当前有效域名（停用自动移除）', '无需认证'],
+      ['POST', '/v1/accounts', '创建临时邮箱', 'domain+subdomain 可选，不传自动随机子域；返回 address+token', 'Key 或 Bearer'],
+      ['POST', '/v1/accounts/wildcard', '泛子域创建', '同 /v1/accounts，自动随机子域', 'Key 或 Bearer'],
+      ['GET', '/v1/accounts/me', '当前账户', '仅 tmp Token 可查（Bearer）', '仅 tmp Token'],
+      ['POST', '/v1/token', '临时 Token', '为指定地址签发一次性访问令牌', '仅 tmp Token'],
+      ['GET', '/v1/inboxes/{id}', '邮箱详情', 'id 为创建返回的 id（兼容 hex 与 address）', 'Key 或 Bearer'],
+      ['GET', '/v1/accounts/{id}', '邮箱详情(废弃别名)', '同 /v1/inboxes/{id}', 'Key 或 Bearer'],
+      ['DELETE', '/v1/accounts/{id}', '停用邮箱', '删除收件箱，返回 204', '仅 tmp Token'],
+      ['GET', '/v1/inboxes/{id}/messages', '收件箱列表', '按邮箱 ID 查询', 'Key 或 Bearer'],
+      ['GET', '/v1/messages', '邮件列表', 'address 必填；支持 limit/offset/seen/since/q/after_id+nextCursor', 'Key 或 Bearer'],
+      ['GET', '/v1/messages/next', '等待下一封', '轮询新邮件，自动标已读，含 verificationCode；wait 0-30s', 'Key 或 Bearer'],
+      ['GET', '/v1/messages/{id}', '邮件详情', '读取完整邮件（含验证码）', 'Key 或 Bearer'],
+      ['PATCH', '/v1/messages/{id}', '标记已读/未读', '{"seen":true} 或空=已读，{"seen":false}=未读', 'Key 或 Bearer'],
+      ['DELETE', '/v1/messages/{id}', '删除邮件', '删除单封邮件，返回 204', 'Key 或 Bearer'],
+      ['POST', '/v1/messages/mark-read', '全部已读', '按 address 标记当前邮箱全部已读', 'Key 或 Bearer'],
+      ['GET', '/v1/sources/{id}', '邮件原文', '获取 RFC822 原文', 'Key 或 Bearer']
+    ]
+  },
+  {
+    cat: '管理 API',
+    desc: '域名、密钥、审计、Webhook 与回调管理',
+    items: [
+      ['GET', '/api/domains', '动态域名列表', 'domains=启用+有效，invalid=停用/无效，sending=可发件', 'Key 或 Bearer'],
+      ['GET', '/api/domains/status', '域名状态', '全量状态含 enabled/sending，仅主密码', '仅主密码'],
+      ['PUT', '/api/domains/{domain}', '启用/停用 + 发件权限', 'body:{"enabled":bool,"sending":bool}；开发件自动启用域名', '仅主密码'],
+      ['DELETE', '/api/domains/{domain}', '删除域名', '移除域名及全部关联权限', '仅主密码'],
+      ['GET', '/api/keys', '密钥列表', '含最近调用时间/次数/IP', '仅主密码'],
+      ['POST', '/api/keys', '创建密钥', '创建子 Key', '仅主密码'],
+      ['PUT', '/api/keys/{id}', '更新密钥', '改名或重置', '仅主密码'],
+      ['DELETE', '/api/keys/{id}', '删除密钥', '立即失效', '仅主密码'],
+      ['GET', '/api/audit/overview', '系统统计', '资源与业务统计', '仅主密码'],
+      ['GET', '/api/audit/health', '域名健康', '立即检测 MX（含发件标记）', '仅主密码'],
+      ['GET', '/api/wh', 'Webhook 列表', '已配置回调', '仅主密码'],
+      ['POST', '/api/wh', '添加 Webhook', '订阅邮件事件', '仅主密码'],
+      ['DELETE', '/api/wh/{id}', '删除 Webhook', '移除回调', '仅主密码'],
+      ['POST', '/api/wh/{id}/test', '测试 Webhook', '发送测试事件', '仅主密码']
+    ]
+  },
+  {
+    cat: '发件 API',
+    desc: '自有域名直发与 SMTP465 服务',
+    items: [
+      ['POST', '/send', 'HTTP 发信', 'body: {to, subject, text, from_domain, from_prefix}；仅限已接入且开通发件权限域名', '仅主密码'],
+      ['GET', '/send/log', '发件记录', '最近发件记录摘要', '仅主密码'],
+      ['TCP :465', 'SMTP 发件', '0.0.0.0:465 SMTPS (SSL)，密码填 Key 或主密码', 'Key 或主密码']
+    ]
+  },
+  {
+    cat: '代理池 API',
+    desc: 'NewAPI 随机代理源：网关 8081 端口每连接随机转发；管理端点仅主密码',
+    items: [
+      ['GET', '/api/proxy/random', '随机代理地址', '从启用的代理池随机返回一个 http 代理地址（纯文本）；?format=json 返回 JSON', '任意有效 Key（X-API-Key / Bearer / ?key=）'],
+      ['TCP :8081', '随机代理网关', 'NewAPI 代理地址填 http://Key:任意@mail.example.com:8081，网关每连接随机选一个池内节点转发', '任意有效 Key（Basic 用户名）'],
+      ['GET', '/api/proxy-pool', '代理池信息', '返回节点列表与数量', '仅主密码'],
+      ['POST', '/api/proxy-pool/import', '批量导入', 'body {text} 每行一个或 {urls:[...]}；去重、跳过非法', '仅主密码'],
+      ['DELETE', '/api/proxy-pool', '清空代理池', '删除全部节点', '仅主密码'],
+      ['POST', '/api/proxy-pool', '添加代理', 'body {url,enabled?}，未传 enabled 默认启用', '仅主密码'],
+      ['PUT', '/api/proxy-pool/{id}', '编辑代理', 'body 支持 {url} 与 {enabled}', '仅主密码'],
+      ['DELETE', '/api/proxy-pool/{id}', '删除代理', '移除单个节点', '仅主密码']
+    ]
+  },
+  {
+    cat: '历史中心 API',
+    desc: '历史收件、历史邮箱、发件记录与测试清理',
+    items: [
+      ['GET', '/api/history/overview', '历史总览', '统计邮箱、收发事件、归档空间与最近动态', '仅主密码'],
+      ['GET', '/api/history/messages', '历史收件', '支持 q/classification/include_test/include_bounce/include_archived/since/limit/offset/after', '仅主密码'],
+      ['GET', '/api/history/messages/{id}', '历史详情', '正文优先从归档读取；过期后显示元数据状态', '仅主密码'],
+      ['GET', '/api/history/mailboxes', '历史邮箱', '搜索、分页、查看生命周期与收件统计', '仅主密码'],
+      ['POST', '/api/history/mailboxes', '登记邮箱', '前端采用邮箱时写入服务端台账', '仅主密码'],
+      ['PATCH', '/api/history/mailboxes/{id}', '编辑邮箱', '收藏、备注、归档', '仅主密码'],
+      ['PATCH', '/api/history/sends/{id}', '编辑历史事件', '收藏、归档、备注、标签、分类', '仅主密码'],
+      ['PATCH', '/api/history/events', '批量编辑历史', 'ids 最多100个，可批量收藏、归档、备注、标签和分类', '仅主密码'],
+      ['GET', '/api/history/sends', '完整发件历史', '默认隐藏测试记录，支持筛选分页', '仅主密码'],
+      ['POST', '/api/history/cleanup/preview', '测试清理预览', '返回测试事件、邮箱、旧发件记录数量', '仅主密码'],
+      ['POST', '/api/history/cleanup', '清理测试历史', '只接受 scope=test', '仅主密码'],
+      ['GET', '/api/history/settings', '历史设置', '读取保留周期、归档空间与隐藏规则', '仅主密码'],
+      ['PUT', '/api/history/settings', '更新历史设置', '调整保留与归档上限', '仅主密码'],
+      ['POST', '/api/history/rescan', '增量扫描', '扫描当前 Inbucket 文件并归档元数据/正文', '仅主密码'],
+      ['GET', '/api/history/export', '历史导出', 'kind=messages|sends|mailboxes，format=json|csv', '仅主密码'],
+      ['GET', '/api/history/views', '保存筛选视图', '列出当前用户保存的历史筛选视图', '仅主密码']
+    ]
+  }
+];
+
+let HISTORY_TAB = 'overview', historyBusy = false;
+
+async function syncHistoryMailbox(address, source) {
+  try {
+    const r = await fetch('/api/history/mailboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ address, source })
+    });
+    if (!r.ok) throw Error('历史台账同步失败');
+    return true;
+  } catch {
+    toast('邮箱已切换，但历史台账同步失败', 'warn');
+    return false;
+  }
+}
+
+function setHistoryTab(t) {
+  HISTORY_TAB = t;
+  document.querySelectorAll('[data-ht]').forEach(x => x.classList.toggle('active', x.dataset.ht === t));
+  loadHistory();
+}
+
+function historyEsc(s) { return esc(s); }
+function historyBadge(m) {
+  const c = m.verificationCode || '';
+  return c ? '<span class="recent-tag code">验证码 ' + historyEsc(c) + '</span>' : '';
+}
+
+function patchHistoryItem(id, body) {
+  return fetch('/api/history/sends/' + encodeURIComponent(id), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+    body: JSON.stringify(body)
+  }).then(async r => {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(d.error || '保存历史标记失败');
+    return d;
+  });
+}
+
+function toggleHistoryFavorite(id, current) {
+  patchHistoryItem(id, { favorite: !current }).then(() => {
+    toast(!current ? '已收藏' : '已取消收藏', 'ok');
+    loadHistory();
+  }).catch(e => toast(e.message, 'err'));
+}
+
+function archiveHistoryItem(id, current) {
+  patchHistoryItem(id, { archived: !current }).then(() => {
+    toast(!current ? '已归档' : '已取消归档', 'ok');
+    loadHistory();
+  }).catch(e => toast(e.message, 'err'));
+}
+
+function renderHistoryRows(items, kind) {
+  const list = $('historyList');
+  const detail = $('historyDetail');
+  if (detail) { detail.style.display = 'none'; detail.innerHTML = ''; }
+  if (!items.length) {
+    list.innerHTML = '<div class="empty"><div><div class="empty-icon">⌛</div>暂无历史记录</div></div>';
+    return;
+  }
+  if (kind === 'mailboxes') {
+    list.innerHTML = items.map(x => `
+      <div class="recent-card">
+        <div class="recent-ico">✉</div>
+        <div class="recent-body">
+          <div class="recent-subj">${historyEsc(x.address)}</div>
+          <div class="recent-meta">${historyEsc(x.status || 'active')} · ${historyEsc(x.source || '-')} · 收件 ${x.received_count || 0} 封${x.last_subject ? ' · ' + historyEsc(x.last_subject) : ''}</div>
+        </div>
+        <div class="recent-right">
+          <button class="btn btn-secondary btn-sm" data-mailbox-address="${historyEsc(x.address)}">设为当前</button>
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-mailbox-address]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      useHistoryMailbox(btn.dataset.mailboxAddress);
+    }));
+    return;
+  }
+  list.innerHTML = items.map(x => `
+    <div class="recent-card" data-history-open="${historyEsc(x.id)}">
+      <div class="recent-ico ${x.direction === 'out' ? 'out' : ''}">${x.direction === 'out' ? '➤' : '✉'}</div>
+      <div class="recent-body">
+        <div class="recent-subj"><span class="mail-direction ${x.direction === 'out' ? 'out' : 'in'}">${x.direction === 'out' ? '↑ 发件' : '↓ 收件'}</span>${historyEsc(x.subject || '(无主题)')}</div>
+        <div class="recent-meta"><b>发件方</b> ${historyEsc(x.from || '-')} <span style="color:var(--accent)">→</span> <b>收件方</b> ${historyEsc(x.to || x.address || '-')}</div>
+      </div>
+      <div class="recent-right">
+        <button class="icon-btn" title="收藏" data-history-favorite="${historyEsc(x.id)}" data-current="${!!x.favorite}">${x.favorite ? '★' : '☆'}</button>
+        <button class="icon-btn" title="归档" data-history-archive="${historyEsc(x.id)}" data-current="${!!x.archived}">${x.archived ? '▣' : '□'}</button>
+        <button class="icon-btn" title="备注" data-history-note="${historyEsc(x.id)}">✎</button>
+        ${historyBadge(x)}
+        <span class="recent-tag">${historyEsc(x.status || 'received')}</span>
+        <span class="recent-tag" style="border:none;background:transparent;padding:0">${historyEsc(fmtTime(x.eventAt || x.observedAt))}</span>
+        <span class="recent-arrow">▸</span>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('[data-history-open]').forEach(card => card.addEventListener('click', () => openHistoryDetail(card.dataset.historyOpen)));
+  list.querySelectorAll('[data-history-favorite]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    toggleHistoryFavorite(btn.dataset.historyFavorite, btn.dataset.current === 'true');
+  }));
+  list.querySelectorAll('[data-history-archive]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    archiveHistoryItem(btn.dataset.historyArchive, btn.dataset.current === 'true');
+  }));
+  list.querySelectorAll('[data-history-note]').forEach(btn => btn.addEventListener('click', async e => {
+    e.stopPropagation();
+    const current = items.find(x => x.id === btn.dataset.historyNote)?.notes || '';
+    const note = await promptUI({ title: '历史备注', message: '只保存到历史中心，不修改原邮件。', value: current });
+    if (note === null) return;
+    patchHistoryItem(btn.dataset.historyNote, { notes: note }).then(() => {
+      toast('备注已保存', 'ok');
+      loadHistory();
+    }).catch(err => toast(err.message, 'err'));
+  }));
+}
+
+function historyDataUrl(kind) {
+  const q = encodeURIComponent(($('historySearch')?.value || '').trim());
+  const f = $('historyFilter')?.value || '';
+  const days = +$('historyWindow')?.value || 0;
+  const show = $('historyShowTest')?.checked || f === 'test' ? '&include_test=1' : '';
+  const bounce = f === 'bounce' ? '&include_bounce=1' : '';
+  const arch = $('historyIncludeArchived')?.checked ? '&include_archived=1' : '';
+  let since = '';
+  if (days) since = '&since=' + encodeURIComponent(new Date(Date.now() - days * 86400000).toISOString());
+  return '/api/history/' + kind + '?q=' + q + (f ? '&classification=' + encodeURIComponent(f) : '') + show + bounce + arch + since;
+}
+
+async function loadHistory() {
+  if (historyBusy) return;
+  historyBusy = true;
+  try {
+    const path = HISTORY_TAB === 'overview' ? '/api/history/overview' : historyDataUrl(HISTORY_TAB);
+    const r = await fetch(path, { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      $('historyList').innerHTML = '<div class="empty">仅主密码可查看历史中心</div>';
+      return;
+    }
+    if (!r.ok) throw Error('历史读取失败');
+    const d = await r.json(), x = d.data || {};
+    if (HISTORY_TAB === 'overview') {
+      $('historyStats').innerHTML =
+        auditStat('邮箱', x.mailboxes || 0, '服务端台账') +
+        auditStat('事件', x.events || 0, '默认已过滤系统数据') +
+        auditStat('收件', x.inbound || 0, '历史收件') +
+        auditStat('发件', x.outbound || 0, '历史发件') +
+        auditStat('归档', Math.round((x.archiveBytes || 0) / 1024) + ' KB', '受限正文归档');
+      renderHistoryRows(x.latest || [], 'events');
+    } else {
+      $('historyStats').innerHTML = '';
+      renderHistoryRows(x.items || [], HISTORY_TAB);
+    }
+  } catch (e) {
+    $('historyList').innerHTML = '<div class="empty">' + historyEsc(e.message) + '</div>';
+  } finally {
+    historyBusy = false;
+  }
+}
+
+async function historyRescan() {
+  try {
+    const r = await fetch('/api/history/rescan', { method: 'POST', headers: { 'X-API-Key': getKey() } });
+    if (!r.ok) throw Error('扫描失败');
+    toast('历史已增量扫描', 'ok');
+    loadHistory();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function historyCleanTest() {
+  try {
+    const p = await fetch('/api/history/cleanup/preview', { method: 'POST', headers: { 'X-API-Key': getKey() } });
+    if (p.status === 401) {
+      toast('仅主密码可清理测试记录', 'err');
+      return;
+    }
+    const d = await p.json(), x = d.data || {};
+    if (!await confirmUI({
+      title: '清理测试历史',
+      message: '将清理测试事件 ' + (x.events || 0) + ' 条、测试邮箱 ' + (x.mailboxes || 0) + ' 个，并移除旧测试发件记录 ' + (x.legacySendLog || 0) + ' 条。\n正式数据不会处理。',
+      icon: '⌫',
+      confirmText: '清理测试',
+      danger: true
+    })) return;
+    const r = await fetch('/api/history/cleanup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify({ scope: 'test' })
+    });
+    if (!r.ok) throw Error('清理失败');
+    toast('测试历史已清理', 'ok');
+    loadHistory();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+function useHistoryMailbox(a) {
+  setMailboxAddress(a);
+  setMailbox(a.split('@')[0]);
+  showView('inbox');
+  toast('已切换当前收件箱', 'ok');
+}
+
+async function openHistoryDetail(id) {
+  const box = $('historyDetail');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="skeleton"></div>';
+  try {
+    const r = await fetch('/api/history/messages/' + encodeURIComponent(id), { headers: { 'X-API-Key': getKey() } });
+    const d = await r.json(), x = d.data || {};
+    const body = x.text || x.detailError || '（仅保留元数据）';
+    box.innerHTML = `
+      <div class="detail-head">
+        <div class="detail-title">${historyEsc(x.subject || '(无主题)')}</div>
+        <button class="icon-btn" style="margin-left:auto" onclick="$('historyDetail').style.display='none'">×</button>
+      </div>
+      ${x.verificationCode ? `<div class="code-banner"><span>验证码</span><b class="code-value">${historyEsc(x.verificationCode)}</b></div>` : ''}
+      <div class="detail-meta"><span class="mail-direction ${x.direction === 'out' ? 'out' : 'in'}">${x.direction === 'out' ? '↑ 发件' : '↓ 收件'}</span></div>
+      <div class="route-line"><div class="route-party"><small>发件方</small><strong>${historyEsc(x.from || '-')}</strong></div><span class="route-arrow">→</span><div class="route-party"><small>收件方</small><strong>${historyEsc(x.to || x.address || '-')}</strong></div></div>
+      <div class="detail-meta">
+        <span><b>发件人</b> ${historyEsc(x.from || '-')}</span>
+        <span><b>收件人</b> ${historyEsc(x.to || x.address || '-')}</span>
+        <span><b>状态</b> ${historyEsc(x.availability || '-')}</span>
+      </div>
+      <div class="body-pane">${historyEsc(body)}</div>
+    `;
+  } catch (e) {
+    box.innerHTML = '<div class="empty">' + historyEsc(e.message) + '</div>';
+  }
+}
+
+async function loadHistorySettings() {
+  const box = $('historySettingsForm');
+  if (!box) return;
+  try {
+    const r = await fetch('/api/history/settings', { headers: { 'X-API-Key': getKey() } });
+    if (r.status === 401) {
+      box.innerHTML = '<div class="empty">仅主密码可修改历史设置</div>';
+      return;
+    }
+    if (!r.ok) throw Error('读取历史设置失败');
+    const d = await r.json(), x = d.data || {};
+    box.innerHTML = `
+      <div class="grid grid-2">
+        <label class="settings-row">
+          <span class="settings-label">默认隐藏测试<small>测试记录不进入默认列表</small></span>
+          <input id="hsHideTest" type="checkbox" ${x.hide_test ? 'checked' : ''}>
+        </label>
+        <label class="settings-row">
+          <span class="settings-label">默认隐藏退信<small>退信保留但不打扰主视图</small></span>
+          <input id="hsHideBounce" type="checkbox" ${x.hide_bounce ? 'checked' : ''}>
+        </label>
+        <label class="field">
+          <span>收件元数据保留天数</span>
+          <input class="input" id="hsMetadataDays" type="number" min="1" max="3650" value="${x.metadata_days || 90}">
+        </label>
+        <label class="field">
+          <span>发件记录保留天数</span>
+          <input class="input" id="hsSendDays" type="number" min="1" max="3650" value="${x.send_days || 180}">
+        </label>
+        <label class="field">
+          <span>正文归档保留天数</span>
+          <input class="input" id="hsArchiveDays" type="number" min="1" max="3650" value="${x.archive_days || 30}">
+        </label>
+        <label class="field">
+          <span>最大历史事件数</span>
+          <input class="input" id="hsMaxEvents" type="number" min="100" max="1000000" value="${x.max_events || 20000}">
+        </label>
+      </div>
+      <div class="toolbar" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="saveHistorySettings()">保存历史设置</button>
+        <span id="historySettingsResult" class="key-meta"></span>
+      </div>
+    `;
+  } catch (e) {
+    box.innerHTML = '<div class="empty">' + historyEsc(e.message) + '</div>';
+  }
+}
+
+let SAVED_HISTORY_VIEWS = {};
+async function loadSavedHistoryViews() {
+  const s = $('historySavedViews');
+  if (!s) return;
+  try {
+    const r = await fetch('/api/history/views', { headers: { 'X-API-Key': getKey() } });
+    if (!r.ok) return;
+    const d = await r.json();
+    SAVED_HISTORY_VIEWS = {};
+    s.innerHTML = '<option value="">已保存筛选</option>' + (d.data || []).map(v => {
+      SAVED_HISTORY_VIEWS[v.id] = v;
+      return '<option value="' + esc(v.id) + '">' + historyEsc(v.name) + '</option>';
+    }).join('');
+  } catch {}
+}
+
+function saveCurrentHistoryView() {
+  const name = ($('historyViewName')?.value || '').trim();
+  if (!name) return toast('请输入筛选视图名称', 'err');
+  const query = {
+    q: ($('historySearch')?.value || '').trim(),
+    classification: $('historyFilter')?.value || '',
+    sinceDays: $('historyWindow')?.value || '',
+    includeArchived: $('historyIncludeArchived')?.checked ? '1' : ''
+  };
+  fetch('/api/history/views', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+    body: JSON.stringify({ name, tab: HISTORY_TAB, query })
+  }).then(async r => {
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error || '保存失败');
+    $('historyViewName').value = '';
+    toast('筛选视图已保存', 'ok');
+    loadSavedHistoryViews();
+  }).catch(e => toast(e.message, 'err'));
+}
+
+function applySavedHistoryView() {
+  const id = $('historySavedViews')?.value, v = SAVED_HISTORY_VIEWS[id];
+  if (!v) return;
+  try {
+    const q = v.query || {};
+    $('historySearch').value = q.q || '';
+    $('historyFilter').value = q.classification || '';
+    $('historyWindow').value = q.sinceDays || '';
+    if ($('historyIncludeArchived')) $('historyIncludeArchived').checked = q.includeArchived === '1';
+    setHistoryTab(v.tab || 'messages');
+  } catch {
+    toast('筛选视图数据无效', 'err');
+  }
+}
+
+function toggleHistorySettings() {
+  const p = $('historySettingsPanel');
+  if (!p) return;
+  const open = p.style.display === 'block';
+  p.style.display = open ? 'none' : 'block';
+  if (!open) loadHistorySettings();
+}
+
+async function saveHistorySettings() {
+  const body = {
+    hide_test: $('hsHideTest')?.checked,
+    hide_bounce: $('hsHideBounce')?.checked,
+    metadata_days: +($('hsMetadataDays')?.value || 90),
+    send_days: +($('hsSendDays')?.value || 180),
+    archive_days: +($('hsArchiveDays')?.value || 30),
+    max_events: +($('hsMaxEvents')?.value || 20000)
+  };
+  try {
+    const r = await fetch('/api/history/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': getKey() },
+      body: JSON.stringify(body)
+    });
+    if (r.status === 401) {
+      toast('仅主密码可修改历史设置', 'err');
+      return;
+    }
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw Error(d.error || '保存失败');
+    $('historySettingsResult').textContent = '已保存 ' + fmtTime(new Date().toISOString());
+    toast('历史设置已保存', 'ok');
+    loadHistory();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+function historyExportCurrent(format) {
+  const kind = HISTORY_TAB === 'mailboxes' ? 'mailboxes' : HISTORY_TAB === 'sends' ? 'sends' : 'messages';
+  const q = new URLSearchParams({ kind, format });
+  const filter = $('historyFilter')?.value || '';
+  const search = $('historySearch')?.value.trim() || '', days = +$('historyWindow')?.value || 0;
+  if (search) q.set('q', search);
+  if (days) q.set('since', new Date(Date.now() - days * 86400000).toISOString());
+  if ($('historyIncludeArchived')?.checked) q.set('include_archived', '1');
+  if (filter) {
+    q.set('classification', filter);
+    if (filter === 'bounce') q.set('include_bounce', '1');
+    if (filter === 'test') q.set('include_test', '1');
+  }
+  window.open('/api/history/export?' + q.toString(), '_blank');
+}
+
+function renderApiDoc() {
+  const q = ($('apiSearch')?.value || '').toLowerCase();
+  let h = '';
+  API_DOCS.forEach((c, ci) => {
+    const items = c.items.filter(x => x.join(' ').toLowerCase().includes(q));
+    if (!items.length) return;
+    h += `
+      <div class="api-cat">
+        <div class="api-cat-title">
+          <strong>${esc(c.cat)}</strong>
+          <small>${esc(c.desc)}</small>
+        </div>
+    `;
+    items.forEach((x, i) => {
+      const id = 'api-' + ci + '-' + i;
+      const methodColor = x[0] === 'GET' ? '#10b981' : x[0] === 'DELETE' ? '#f43f5e' : x[0] === 'POST' ? '#0ea5e9' : x[0] === 'PUT' ? '#f59e0b' : '#a855f7';
+      h += `
+        <div class="api-item">
+          <div class="api-head" onclick="toggleApi('${id}')">
+            <span class="method" style="background:${methodColor}">${esc(x[0])}</span>
+            <code class="path">${esc(x[1])}</code>
+            <span class="api-title">${esc(x[2])}</span>
+            <span class="badge-count" style="min-width:auto;padding:2px 8px;background:var(--accent-glow);color:var(--accent)">${esc(x[4])}</span>
+            <span class="caret">⌄</span>
+          </div>
+          <div class="api-body" id="${id}">
+            ${esc(x[3])}
+            <div class="api-code">curl -s https://mail.example.com${esc(x[1].replace('{id}', 'xxx'))} -H 'X-API-Key: 你的凭证'</div>
+          </div>
+        </div>
+      `;
+    });
+    h += `</div>`;
+  });
+  $('apiDocBody').innerHTML = h || '<div class="empty">没有匹配端点</div>';
+}
+
+function copyApiDoc() {
+  let md = '# 邮局 · API 调用手册\n\n> 基础地址：https://mail.example.com\n> 认证：X-API-Key 请求头（主密码 = 全部权限 · 子 Key = 受限）\n\n';
+  API_DOCS.forEach(c => {
+    md += '## ' + c.cat + '\n' + c.desc + '\n\n';
+    c.items.forEach(x => {
+      md += '### ' + x[0] + ' `' + x[1] + '` — ' + x[2] + '\n' + x[3] + '\n\n- 认证：' + x[4] + '\n- 示例：\n```bash\ncurl -s https://mail.example.com' + x[1].replace('{id}', 'xxx') + ' -H "X-API-Key: 你的凭证"\n```\n\n';
+    });
+  });
+  copyTextSafe(md);
+  toast('API 文档已复制', 'ok');
+}
+
+function toggleApi(id) {
+  $(id)?.classList.toggle('open');
+}
+
+function applyTheme(t) {
+  document.body.dataset.theme = t;
+  localStorage.setItem(T, t);
+  $('themeDark')?.classList.toggle('active', t === 'dark');
+  $('themeLight')?.classList.toggle('active', t === 'light');
+}
+
+function setTheme(t) {
+  applyTheme(t);
+}
+
+function toggleAutoRefresh() {
+  if (autoTimer) clearInterval(autoTimer);
+  autoTimer = $('optAutoRefresh').checked ? setInterval(() => {
+    if (!document.hidden && getMailbox()) refresh();
+  }, 15000) : null;
+}
+
+function renderStats() {
+  $('stDomains').textContent = DOMAINS.length;
+  $('stMails').textContent = MAILS.length;
+  $('stUnread').textContent = MAILS.filter(x => !x.seen).length;
+  const keyBox = $('stKeys');
+  if (!keyBox) return;
+  fetch('/api/keys', { headers: { 'X-API-Key': getKey() } })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { keyBox.textContent = d?.count ?? '-'; })
+    .catch(() => { keyBox.textContent = '-'; });
+}
+
+function init() {
+  applyTheme(localStorage.getItem(T) || 'dark');
+  loadDomains().catch(() => {});
+  toggleAutoRefresh();
+  const v = localStorage.getItem(V) || 'inbox';
+  showView(v);
+  if (getMailbox()) refresh();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && getMailbox()) refresh(true);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && $('loginOverlay').style.display !== 'none') doLogin();
+  });
+}
+
+async function boot() {
+  const key = getKey();
+  if (!key) {
+    $('loginOverlay').style.display = 'grid';
+    return;
+  }
+  try {
+    const r = await fetch('/auth', { headers: { 'X-API-Key': key } });
+    if (!r.ok) {
+      localStorage.removeItem(K);
+      $('loginOverlay').style.display = 'grid';
+      return;
+    }
+    $('loginOverlay').style.display = 'none';
+    $('mainApp').style.display = 'flex';
+    init();
+  } catch {
+    localStorage.removeItem(K);
+    $('loginOverlay').style.display = 'grid';
+  }
+}
+
+boot();
+
+window.onerror = (m) => {
+  try { toast('页面错误：' + m, 'err'); } catch {}
+  return false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+[Unit]
+Description=Mailbucket mail service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mailbucket
+Group=mailbucket
+WorkingDirectory=/opt/mailbucket
+EnvironmentFile=/opt/mailbucket/data/mailbucket.env
+ExecStart=/usr/local/bin/mailbucket \
+  -mode all \
+  -http-addr 127.0.0.1:8090 \
+  -smtp-addr 0.0.0.0:465 \
+  -env-file ./data/mailbucket.env \
+  -keys-file ./data/keys.json \
+  -domains-file ./data/domains.json \
+  -health-file ./data/domain_health.json \
+  -usage-file ./data/key_usage.json \
+  -stats-file ./data/stats.json \
+  -webhooks-file ./data/webhooks.json \
+  -deliveries-file ./data/webhook_deliveries.json \
+  -openapi-file ./baseline/openapi.yaml \
+  -send-log-file ./data/send_log.json \
+  -dkim-key-file ./data/dkim/private.pem \
+  -ui-file ./prod/new_index.html \
+  -proxy-file ./data/proxy_pool.json \
+  -mail-data ./data/inbucket/mail \
+  -inbucket-url http://127.0.0.1:9000 \
+  -mail-host mail.example.com \
+  -cert-file /etc/letsencrypt/live/mail.example.com/fullchain.pem \
+  -cert-key-file /etc/letsencrypt/live/mail.example.com/privkey.pem
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/mailbucket/data
+
+[Install]
+WantedBy=multi-user.target
