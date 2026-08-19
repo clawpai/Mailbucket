@@ -1,0 +1,19 @@
+{
+  "domains": [
+    "example.com",
+    "example.net",
+    "example.org"
+  ],
+  "enabled": [
+    "example.com",
+    "example.net",
+    "example.org"
+  ],
+  "sending": [
+    "example.com"
+  ],
+  "reject_apex": false,
+  "min_level": 0,
+  "max_level": 3,
+  "note": "示例配置：请替换为自己的域名，并先完成 DNS、SPF、DKIM 和 DMARC 配置。"
+}

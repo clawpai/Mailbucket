@@ -1,0 +1,33 @@
+# Ignore local/runtime/private files
+.env
+*.env
+*.pem
+*.key
+*.crt
+*.p12
+*.raw
+*.eml
+*.log
+
+# Runtime data
+data/*
+!data/README.md
+!data/domains.example.json
+
+# Binaries and generated files
+bin/
+build/
+dist/
+coverage/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+
+# Python and editor caches
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.DS_Store
