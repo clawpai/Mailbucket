@@ -1,0 +1,63 @@
+# 本地 Docker Compose 示例
+services:
+  inbucket:
+    image: inbucket/inbucket:latest
+    container_name: mailbucket-inbucket
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "25:2500"
+    environment:
+      INBUCKET_WEB_ADDR: 0.0.0.0:9000
+      INBUCKET_SMTP_ADDR: 0.0.0.0:2500
+    volumes:
+      - ./data/inbucket:/storage
+
+  mailbucket:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mailbucket:local
+    container_name: mailbucket
+    restart: unless-stopped
+    depends_on:
+      - inbucket
+    ports:
+      - "127.0.0.1:8090:8090"
+      # 仅在需要公网 SMTP 发件时打开
+      # - "465:465"
+    command:
+      - -mode
+      - http
+      - -http-addr
+      - 0.0.0.0:8090
+      - -env-file
+      - /app/data/mailbucket.env
+      - -keys-file
+      - /app/data/keys.json
+      - -domains-file
+      - /app/data/domains.json
+      - -health-file
+      - /app/data/domain_health.json
+      - -usage-file
+      - /app/data/key_usage.json
+      - -stats-file
+      - /app/data/stats.json
+      - -webhooks-file
+      - /app/data/webhooks.json
+      - -deliveries-file
+      - /app/data/webhook_deliveries.json
+      - -openapi-file
+      - /app/baseline/openapi.yaml
+      - -send-log-file
+      - /app/data/send_log.json
+      - -ui-file
+      - /app/prod/new_index.html
+      - -mail-data
+      - /app/data/inbucket/mail
+      - -inbucket-url
+      - http://inbucket:9000
+    volumes:
+      - ./data:/app/data
+      - ./prod:/app/prod:ro
+      - ./baseline:/app/baseline:ro

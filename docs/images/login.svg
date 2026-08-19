@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" role="img" aria-labelledby="title desc">
+<title>Mailbucket 登录界面示意图</title><desc>使用示例数据制作的 Mailbucket 登录界面，不含真实账号和服务器信息。</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07131b"/><stop offset=".55" stop-color="#102c39"/><stop offset="1" stop-color="#241b42"/></linearGradient>
+ <radialGradient id="glow1"><stop stop-color="#2fc5dc" stop-opacity=".5"/><stop offset="1" stop-color="#2fc5dc" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow2"><stop stop-color="#8b5cf6" stop-opacity=".42"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="36"/></filter>
+ <filter id="shadow"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity=".35"/></filter>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern>
+</defs>
+<rect width="1440" height="860" fill="url(#bg)"/>
+<circle cx="240" cy="120" r="280" fill="url(#glow1)" filter="url(#blur)"/><circle cx="1220" cy="720" r="300" fill="url(#glow2)" filter="url(#blur)"/><rect width="1440" height="860" fill="url(#grid)"/>
+<g transform="translate(440 110)" filter="url(#shadow)">
+ <rect width="560" height="640" rx="28" fill="#101d27" fill-opacity=".9" stroke="#5cd2e3" stroke-opacity=".35"/>
+ <rect x="1" y="1" width="558" height="638" rx="27" fill="none" stroke="#fff" stroke-opacity=".08"/>
+ <g transform="translate(198 52)"><rect width="64" height="64" rx="18" fill="#25a7bd"/><rect x="14" y="19" width="36" height="27" rx="5" fill="none" stroke="#fff" stroke-width="3"/><path d="m16 21 16 14 16-14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+ <text x="280" y="160" fill="#eefcff" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="800" text-anchor="middle">Mailbucket</text>
+ <text x="280" y="188" fill="#8ca8b3" font-family="Inter,Arial,sans-serif" font-size="13" text-anchor="middle">安全、轻量的邮件控制台</text>
+ <text x="58" y="250" fill="#b8d0d8" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700">访问密码</text>
+ <rect x="58" y="266" width="444" height="52" rx="11" fill="#09141b" stroke="#2c4c59"/><circle cx="82" cy="292" r="8" fill="none" stroke="#65cad8" stroke-width="2"/><path d="M82 300v7M78 305h8" stroke="#65cad8" stroke-width="2"/><text x="108" y="298" fill="#607e89" font-family="Inter,Arial,sans-serif" font-size="14">输入 API Key / 主密码</text>
+ <rect x="58" y="344" width="444" height="54" rx="11" fill="#25a7bd"/><text x="280" y="378" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="800" text-anchor="middle">进入邮箱</text>
+ <g transform="translate(58 460)"><rect width="132" height="34" rx="17" fill="#163440" stroke="#2b6270"/><text x="66" y="22" fill="#77d5e1" font-family="Inter,Arial,sans-serif" font-size="11" text-anchor="middle">⚡ 毫秒响应</text><rect x="148" width="132" height="34" rx="17" fill="#163440" stroke="#2b6270"/><text x="214" y="22" fill="#77d5e1" font-family="Inter,Arial,sans-serif" font-size="11" text-anchor="middle">◆ 安全预览</text><rect x="296" width="148" height="34" rx="17" fill="#211e43" stroke="#5b4c9c"/><text x="370" y="22" fill="#c0b6ff" font-family="Inter,Arial,sans-serif" font-size="11" text-anchor="middle">◎ 多域名管理</text></g>
+ <text x="280" y="570" fill="#607e89" font-family="Inter,Arial,sans-serif" font-size="11" text-anchor="middle">示意图 · 使用示例数据</text>
+</g></svg>

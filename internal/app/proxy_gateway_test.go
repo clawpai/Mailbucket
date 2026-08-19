@@ -26,7 +26,7 @@ func TestProxyPoolImportAndClear(t *testing.T) {
 	}
 
 	// 多行导入：合法 2 条 + 非法 1 条 + 重复 1 条
-	text := "http://u1:p1@1.2.3.4:3129\nhttp://u2:p2@5.6.7.8:3129\nftp://bad@9.9.9.9:9\nhttp://u1:p1@1.2.3.4:3129\n"
+	text := "http://u1:p1@192.0.2.10:3129\nhttp://u2:p2@192.0.2.11:3129\nftp://bad@192.0.2.12:9\nhttp://u1:p1@192.0.2.10:3129\n"
 	bodyBytes, _ := json.Marshal(map[string]string{"text": text})
 	w := request(t, f.handler, http.MethodPost, "/api/proxy-pool/import", masterKey, "", string(bodyBytes))
 	if w.Code != http.StatusOK {
@@ -38,7 +38,7 @@ func TestProxyPoolImportAndClear(t *testing.T) {
 	}
 
 	// urls 数组形式
-	w = request(t, f.handler, http.MethodPost, "/api/proxy-pool/import", masterKey, "", `{"urls":["http://u3:p3@1.1.1.1:3129","http://u1:p1@1.2.3.4:3129"]}`)
+	w = request(t, f.handler, http.MethodPost, "/api/proxy-pool/import", masterKey, "", `{"urls":["http://u3:p3@1.1.1.1:3129","http://u1:p1@192.0.2.10:3129"]}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("import urls status=%d body=%s", w.Code, w.Body.String())
 	}
