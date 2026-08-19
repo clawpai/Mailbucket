@@ -13,7 +13,7 @@
 
 <p>
   <a href="#截图预览">截图预览</a> ·
-  <a href="#docker-一键部署">Docker 一键部署</a> ·
+  <a href="#整套一键部署-inbucket--mailbucket">整套一键部署</a> ·
   <a href="#单独部署-mailbucket">单独部署 Mailbucket</a> ·
   <a href="#单独部署-inbucket">单独部署 Inbucket</a> ·
   <a href="#配置域名">配置域名</a>
@@ -61,60 +61,93 @@ Mailbucket 为 Inbucket 增加了一套完整的管理控制面：
 | 历史 | 收件、发件、审计动态、历史邮箱、归档策略 |
 | 运维 | OpenAPI、Docker Compose、systemd、GitHub Actions、GHCR |
 
-## Docker 一键部署
+## 整套一键部署：Inbucket + Mailbucket
 
-复制下面一条命令即可在服务器上下载仓库、初始化数据目录、生成随机主密码，并启动 Inbucket + Mailbucket：
+这是完整部署方式：**一条命令同时安装 Inbucket 和 Mailbucket，并自动把两者连接起来**。不需要先单独部署 Inbucket，也不需要手动填写容器地址。
+
+在一台全新、已经安装 Docker 和 Git 的 Linux 服务器上执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- all
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | sudo bash -s -- all
 ```
+
+这条命令会自动完成：
+
+1. 下载 Mailbucket 源码；
+2. 创建 `/opt/mailbucket`；
+3. 创建 Inbucket 邮件存储目录；
+4. 创建 Mailbucket 状态目录；
+5. 生成随机主密码；
+6. 生成示例域名配置；
+7. 创建 Inbucket 容器；
+8. 创建 Mailbucket 容器；
+9. 创建内部 Docker 网络；
+10. 设置 Mailbucket → Inbucket 的连接地址为 `http://inbucket:9000`；
+11. 启动两个服务；
+12. 持久化邮件和 Mailbucket 状态。
 
 安装目录默认是 `/opt/mailbucket`。自定义目录：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- all --dir /srv/mailbucket
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | sudo bash -s -- all --dir /srv/mailbucket
 ```
 
-启动后：
+部署完成后：
 
 ```text
 Mailbucket 控制台：http://127.0.0.1:8090
 Inbucket 原生界面：http://127.0.0.1:9000
-SMTP 收件端口：宿主机 25
+SMTP 收件端口：服务器 25
 ```
 
-主密码保存在安装目录的：
+主密码位置：
 
 ```text
 /opt/mailbucket/data/mailbucket.env
 ```
 
-查看状态：
+查看两个服务：
 
 ```bash
 cd /opt/mailbucket
 docker compose -f compose.yaml ps
-docker compose -f compose.yaml logs -f mailbucket
+docker compose -f compose.yaml logs -f mailbucket inbucket
 ```
 
-停止服务：
+停止整套服务：
 
 ```bash
 cd /opt/mailbucket
 docker compose -f compose.yaml down
 ```
 
-该模式会把两个服务放入同一个 Compose 网络，Mailbucket 自动通过：
+整套部署的实际连接关系：
 
 ```text
-http://inbucket:9000
+公网 SMTP :25
+      ↓
+Inbucket :2500
+      ↓ HTTP/API
+Mailbucket → http://inbucket:9000
+      ↓
+管理控制台 :8090
 ```
 
-访问 Inbucket。宿主机 25 端口映射到 Inbucket 容器的 2500 端口。
+### 不使用远程脚本的一键命令
 
-### 手动组合部署
+如果希望先下载脚本再执行：
 
-如果不使用一键脚本，也可以执行：
+```bash
+mkdir -p /opt/mailbucket-installer
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh \
+  -o /opt/mailbucket-installer/install.sh
+chmod 700 /opt/mailbucket-installer/install.sh
+sudo /opt/mailbucket-installer/install.sh all
+```
+
+### 手动整套部署
+
+如果不使用安装脚本，也可以执行：
 
 ```bash
 git clone https://github.com/clawpai/Mailbucket.git /opt/mailbucket
@@ -126,6 +159,15 @@ chmod 600 data/mailbucket.env
 docker compose -f compose.yaml up -d --build
 ```
 
+这里使用 `compose.yaml`，它会同时启动：
+
+```text
+inbucket
+mailbucket
+```
+
+Mailbucket 在 Compose 网络内通过服务名 `inbucket` 访问 Inbucket，不使用 `localhost`，因此两个容器可以直接搭配工作。
+
 ## 单独部署 Mailbucket
 
 适用于已经运行 Inbucket，或希望把 Inbucket 放在其他机器/集群的场景。
@@ -135,19 +177,19 @@ docker compose -f compose.yaml up -d --build
 把 `<INBUCKET_URL>` 替换成现有 Inbucket 的 HTTP/API 地址：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url '<INBUCKET_URL>'
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | sudo bash -s -- mailbucket --inbucket-url '<INBUCKET_URL>'
 ```
 
 例如：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000'
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | sudo bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000'
 ```
 
 自定义安装目录：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000' --dir /srv/mailbucket
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | sudo bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000' --dir /srv/mailbucket
 ```
 
 脚本会自动：
