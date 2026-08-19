@@ -13,7 +13,7 @@
 
 <p>
   <a href="#截图预览">截图预览</a> ·
-  <a href="#docker一键部署">Docker 一键部署</a> ·
+  <a href="#docker-一键部署">Docker 一键部署</a> ·
   <a href="#单独部署-mailbucket">单独部署 Mailbucket</a> ·
   <a href="#单独部署-inbucket">单独部署 Inbucket</a> ·
   <a href="#配置域名">配置域名</a>
@@ -63,28 +63,16 @@ Mailbucket 为 Inbucket 增加了一套完整的管理控制面：
 
 ## Docker 一键部署
 
-这是推荐方式：一次启动 Inbucket 和 Mailbucket，并让两者加入同一个 Docker 网络直接通信。
-
-### 1. 获取仓库
+复制下面一条命令即可在服务器上下载仓库、初始化数据目录、生成随机主密码，并启动 Inbucket + Mailbucket：
 
 ```bash
-git clone https://github.com/clawpai/Mailbucket.git
-cd Mailbucket
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- all
 ```
 
-### 2. 初始化配置
+安装目录默认是 `/opt/mailbucket`。自定义目录：
 
 ```bash
-mkdir -p data/inbucket data/archive data/dkim data/tls
-cp data/domains.example.json data/domains.json
-printf 'API_KEY=请替换为随机主密码\n' > data/mailbucket.env
-chmod 600 data/mailbucket.env
-```
-
-### 3. 启动两个服务
-
-```bash
-docker compose -f compose.yaml up -d --build
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- all --dir /srv/mailbucket
 ```
 
 启动后：
@@ -92,94 +80,104 @@ docker compose -f compose.yaml up -d --build
 ```text
 Mailbucket 控制台：http://127.0.0.1:8090
 Inbucket 原生界面：http://127.0.0.1:9000
-SMTP 收件端口：宿主机 25 → Inbucket 容器 2500
+SMTP 收件端口：宿主机 25
+```
+
+主密码保存在安装目录的：
+
+```text
+/opt/mailbucket/data/mailbucket.env
 ```
 
 查看状态：
 
 ```bash
+cd /opt/mailbucket
 docker compose -f compose.yaml ps
 docker compose -f compose.yaml logs -f mailbucket
-docker compose -f compose.yaml logs -f inbucket
 ```
 
 停止服务：
 
 ```bash
+cd /opt/mailbucket
 docker compose -f compose.yaml down
 ```
 
-数据保存在：
+该模式会把两个服务放入同一个 Compose 网络，Mailbucket 自动通过：
 
 ```text
-./data/inbucket/
-./data/archive/
-./data/*.json
+http://inbucket:9000
 ```
 
-### 组合部署说明
+访问 Inbucket。宿主机 25 端口映射到 Inbucket 容器的 2500 端口。
 
-组合配置中：
+### 手动组合部署
 
-- Inbucket 容器名为 `inbucket`；
-- Mailbucket 通过 `http://inbucket:9000` 调用 Inbucket API；
-- Inbucket 的 SMTP 容器端口为 `2500`，宿主机映射为 `25`；
-- Mailbucket 管理 HTTP 默认只绑定宿主机 `127.0.0.1:8090`；
-- 需要公网 HTTPS 时，在前面增加 Nginx 或 Caddy 反向代理。
+如果不使用一键脚本，也可以执行：
+
+```bash
+git clone https://github.com/clawpai/Mailbucket.git /opt/mailbucket
+cd /opt/mailbucket
+mkdir -p data/inbucket data/archive data/dkim data/tls
+cp data/domains.example.json data/domains.json
+printf 'API_KEY=%s\n' "$(openssl rand -hex 32)" > data/mailbucket.env
+chmod 600 data/mailbucket.env
+docker compose -f compose.yaml up -d --build
+```
 
 ## 单独部署 Mailbucket
 
 适用于已经运行 Inbucket，或希望把 Inbucket 放在其他机器/集群的场景。
 
-### 构建镜像
+### 服务器一键命令
+
+把 `<INBUCKET_URL>` 替换成现有 Inbucket 的 HTTP/API 地址：
 
 ```bash
-docker build -t mailbucket:local .
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url '<INBUCKET_URL>'
 ```
 
-### 运行 Mailbucket
-
-将 `INBUCKET_URL` 改成现有 Inbucket 的 HTTP 地址：
+例如：
 
 ```bash
-export INBUCKET_URL='http://宿主机或Inbucket地址:9000'
-
-docker run -d \
-  --name mailbucket \
-  --restart unless-stopped \
-  -p 127.0.0.1:8090:8090 \
-  -v "$PWD/data:/app/data" \
-  -v "$PWD/prod:/app/prod:ro" \
-  -v "$PWD/baseline:/app/baseline:ro" \
-  mailbucket:local \
-  -mode http \
-  -http-addr 0.0.0.0:8090 \
-  -env-file /app/data/mailbucket.env \
-  -keys-file /app/data/keys.json \
-  -domains-file /app/data/domains.json \
-  -health-file /app/data/domain_health.json \
-  -usage-file /app/data/key_usage.json \
-  -stats-file /app/data/stats.json \
-  -webhooks-file /app/data/webhooks.json \
-  -deliveries-file /app/data/webhook_deliveries.json \
-  -openapi-file /app/baseline/openapi.yaml \
-  -send-log-file /app/data/send_log.json \
-  -ui-file /app/prod/new_index.html \
-  -mail-data /app/data/inbucket/mail \
-  -inbucket-url "$INBUCKET_URL"
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000'
 ```
 
-如果 Inbucket 运行在宿主机，而 Mailbucket 运行在 Linux Docker 中，可使用宿主机网关地址，例如：
+自定义安装目录：
 
 ```bash
-INBUCKET_URL='http://172.17.0.1:9000'
+curl -fsSL https://raw.githubusercontent.com/clawpai/Mailbucket/main/deploy/install.sh | bash -s -- mailbucket --inbucket-url 'http://127.0.0.1:9000' --dir /srv/mailbucket
 ```
 
-也可以使用仓库提供的单服务 Compose：
+脚本会自动：
+
+1. 下载或更新 Mailbucket；
+2. 创建数据目录；
+3. 复制域名示例配置；
+4. 生成随机主密码；
+5. 创建并启动 Mailbucket 容器；
+6. 将 `-inbucket-url` 指向指定的 Inbucket。
+
+控制台默认地址：
+
+```text
+http://127.0.0.1:8090
+```
+
+### 手动 Docker 命令
 
 ```bash
-docker compose -f compose.mailbucket.yaml up -d --build
+git clone https://github.com/clawpai/Mailbucket.git /opt/mailbucket
+cd /opt/mailbucket
+mkdir -p data/inbucket data/archive data/dkim data/tls
+cp data/domains.example.json data/domains.json
+printf 'API_KEY=%s\n' "$(openssl rand -hex 32)" > data/mailbucket.env
+chmod 600 data/mailbucket.env
+INBUCKET_URL='http://127.0.0.1:9000' docker compose -f compose.mailbucket.yaml up -d --build
 ```
+
+`compose.mailbucket.yaml` 不会启动 Inbucket，只启动 Mailbucket，并通过 `INBUCKET_URL` 连接已有 Inbucket。
 
 ## 单独部署 Inbucket
 
@@ -432,6 +430,7 @@ node --check /tmp/mailbucket-ui.js
 
 ## 项目文件
 
+- `deploy/install.sh`：服务器一键部署脚本（需要 root 权限）；
 - `Dockerfile`：Mailbucket 镜像构建；
 - `compose.yaml`：Inbucket + Mailbucket 组合部署；
 - `compose.mailbucket.yaml`：单独部署 Mailbucket；

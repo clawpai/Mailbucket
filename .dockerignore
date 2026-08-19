@@ -1,0 +1,24 @@
+# Docker build context must never include runtime state or credentials
+data/
+*.env
+*.pem
+*.key
+*.crt
+*.p12
+*.raw
+*.eml
+*.log
+
+.git/
+.github/
+
+# Local build and editor output
+build/
+bin/
+dist/
+coverage/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store

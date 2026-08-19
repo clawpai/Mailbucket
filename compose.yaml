@@ -10,6 +10,9 @@ services:
     environment:
       INBUCKET_WEB_ADDR: 0.0.0.0:9000
       INBUCKET_SMTP_ADDR: 0.0.0.0:2500
+      INBUCKET_STORAGE_TYPE: file
+      INBUCKET_STORAGE_PARAMS: path:/storage
+      INBUCKET_STORAGE_RETENTIONPERIOD: 24h
     volumes:
       - ./data/inbucket:/storage
 
@@ -22,6 +25,8 @@ services:
     restart: unless-stopped
     depends_on:
       - inbucket
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8090:8090"
       # 仅在需要公网 SMTP 发件时打开
