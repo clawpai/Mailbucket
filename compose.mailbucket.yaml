@@ -1,0 +1,45 @@
+services:
+  mailbucket:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mailbucket:local
+    container_name: mailbucket
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8090"
+    command:
+      - -mode
+      - http
+      - -http-addr
+      - 0.0.0.0:8090
+      - -env-file
+      - /app/data/mailbucket.env
+      - -keys-file
+      - /app/data/keys.json
+      - -domains-file
+      - /app/data/domains.json
+      - -health-file
+      - /app/data/domain_health.json
+      - -usage-file
+      - /app/data/key_usage.json
+      - -stats-file
+      - /app/data/stats.json
+      - -webhooks-file
+      - /app/data/webhooks.json
+      - -deliveries-file
+      - /app/data/webhook_deliveries.json
+      - -openapi-file
+      - /app/baseline/openapi.yaml
+      - -send-log-file
+      - /app/data/send_log.json
+      - -ui-file
+      - /app/prod/new_index.html
+      - -mail-data
+      - /app/data/inbucket/mail
+      - -inbucket-url
+      - ${INBUCKET_URL:-http://host.docker.internal:9000}
+    volumes:
+      - ./data:/app/data
+      - ./prod:/app/prod:ro
+      - ./baseline:/app/baseline:ro
