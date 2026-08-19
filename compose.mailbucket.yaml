@@ -6,6 +6,8 @@ services:
     image: mailbucket:local
     container_name: mailbucket
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8090:8090"
     command:

@@ -36,6 +36,10 @@ jobs:
         run: go test ./...
       - name: 静态检查
         run: go vet ./...
+      - name: Compose 配置校验
+        run: |
+          docker compose -f compose.yaml config >/tmp/compose-all.yml
+          docker compose -f compose.mailbucket.yaml config >/tmp/compose-one.yml
       - name: 前端语法检查
         shell: bash
         run: |
