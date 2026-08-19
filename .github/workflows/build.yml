@@ -1,0 +1,132 @@
+name: 构建与发布
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: '1.26.x'
+
+jobs:
+  test:
+    name: 测试与静态检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v4
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+      - name: 格式检查
+        shell: bash
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+      - name: 单元测试
+        run: go test ./...
+      - name: 静态检查
+        run: go vet ./...
+      - name: 前端语法检查
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('prod/new_index.html').read_text()
+          js = re.search(r'<script>(.*)</script>', html, re.S).group(1)
+          Path('/tmp/mailbucket-ui.js').write_text(js)
+          assert html.count('<div') == html.count('</div>')
+          assert html.count('<section') == html.count('</section>')
+          PY
+          node --check /tmp/mailbucket-ui.js
+
+  binary:
+    name: 构建 Linux amd64
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+      - name: 编译
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o mailbucket-linux-amd64 ./cmd/mail-go
+      - name: 生成校验和
+        run: sha256sum mailbucket-linux-amd64 > mailbucket-linux-amd64.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mailbucket-linux-amd64
+          path: |
+            mailbucket-linux-amd64
+            mailbucket-linux-amd64.sha256
+
+  docker:
+    name: Docker 构建
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 设置 Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: 构建本地镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: mailbucket:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish:
+    name: 发布 GHCR 镜像
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [test, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 生成镜像标签
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+      - name: 构建并推送
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

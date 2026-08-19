@@ -1,74 +1,96 @@
+<div align="center">
+
 # Mailbucket
 
-**基于 Inbucket 的现代化临时邮箱、邮件中继与运维控制台。**
+### 基于 Inbucket 的现代化临时邮箱、邮件中继与运维控制台
 
-Mailbucket 是一个独立的开源项目，围绕 [Inbucket](https://github.com/inbucket/inbucket) 的邮件捕获能力构建，并增加了现代化控制面、域名管理、临时邮箱、验证码提取、安全 HTML 预览、原始 MIME 查看、发件、DKIM、API Key、Webhook、审计历史和响应式 Web UI。
+<p>
+  <a href="https://github.com/clawpai/Mailbucket/actions/workflows/build.yml"><img src="https://github.com/clawpai/Mailbucket/actions/workflows/build.yml/badge.svg" alt="构建状态"></a>
+  <a href="https://github.com/clawpai/Mailbucket/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8" alt="Go 1.26">
+  <img src="https://img.shields.io/badge/Docker-ready-2496ED" alt="Docker ready">
+</p>
 
-> Mailbucket 是独立项目，不是 Inbucket 官方项目，也不代表 Inbucket 官方立场。
+<p>
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#docker-部署">Docker 部署</a> ·
+  <a href="#截图预览">截图预览</a> ·
+  <a href="#安全与隐私">安全与隐私</a>
+</p>
 
-## 功能概览
+</div>
 
-- 临时邮箱和根域邮箱创建
-- 随机子域邮箱创建
-- 收件箱、未读状态、批量删除和自动清理
-- 验证码提取，支持数字和字母数字混合验证码
-- 纯文本与 HTML 邮件查看
-- HTML 邮件使用沙箱隔离，默认不授予脚本权限
-- RFC 822/MIME 原文查看与下载
-- 纯文本、HTML 富文本和附件发件
-- SMTP over TLS 发件
-- DKIM 签名
-- 域名启用、停用、发件权限和 MX 健康检查
-- 主密码与受限 API Key
-- Webhook 通知
-- 审计总览、历史中心、收件/发件记录
-- HTTP 正向代理网关，可选上游代理池
-- 轻量 Go 服务，适合小型服务器
+> Mailbucket 是独立开源项目，围绕 [Inbucket](https://github.com/inbucket/inbucket) 的邮件捕获能力构建，**不是 Inbucket 官方项目**。
 
-## 项目结构
+## 截图预览
 
-```text
-cmd/mail-go/       程序入口和命令行参数
-internal/app/      HTTP、SMTP、收件、发件、历史和管理逻辑
-prod/new_index.html 管理控制台 UI
-baseline/openapi.yaml API 文档
-```
+截图均为使用虚构数据绘制的示意图，不来自任何真实邮局、服务器或账号。
 
-## 运行要求
+### 登录界面
 
-- Linux、macOS 或其他支持 Go 的系统
-- Go 1.26 或兼容版本
-- Inbucket 服务
-- 一个可写的数据目录
-- 如果启用公网 SMTP，需要 TLS 证书
-- 如果启用 DKIM，需要域名 DNS 配置对应的 TXT 记录
+![Mailbucket 登录界面示意图](docs/images/login.svg)
+
+### 控制台与收发方向
+
+![Mailbucket 控制台示意图](docs/images/dashboard.svg)
+
+> 图片中的 `example.com`、`example.net`、`demo@example.com`、验证码和服务器状态全部是演示数据。
+
+## 项目简介
+
+Mailbucket 在 Inbucket 的邮件接收和捕获能力之上，提供了一套适合自建服务的控制面：
+
+- 临时邮箱和根域邮箱创建；
+- 收件箱与验证码提取；
+- HTML 邮件安全预览和 MIME 原文下载；
+- 富文本、纯文本和附件发件；
+- SMTP over TLS 与 DKIM；
+- 域名、发件权限和 MX 健康管理；
+- API Key、Webhook、审计和历史中心；
+- 轻量 Go 服务与响应式管理 UI。
+
+## 功能一览
+
+| 模块 | 能力 |
+|---|---|
+| 收件 | 临时地址、根域地址、随机子域、未读、批量删除、自动清理 |
+| 识别 | 数字验证码、字母数字验证码、上下文识别、降低订单号误报 |
+| 查看 | 纯文本、HTML 沙箱预览、MIME 原文、附件元数据 |
+| 发件 | 纯文本、HTML、附件、SMTP TLS、DKIM、域名白名单 |
+| 管理 | 域名启停、发件权限、MX 检查、API Key、Webhook |
+| 历史 | 收件记录、发件记录、审计动态、历史邮箱、归档策略 |
+| 运维 | HTTP API、OpenAPI、Docker、systemd、GitHub Actions |
 
 ## 快速开始
 
-### 1. 获取代码
+### 环境要求
+
+- Linux、macOS 或其他支持 Go 的系统；
+- Go 1.26 或兼容版本；
+- Inbucket；
+- 一个独立数据目录；
+- 需要公网发件时准备 TLS 证书、SPF、DKIM 和 DMARC。
+
+### 获取代码
 
 ```bash
-git clone https://github.com/clawpai/mailbucket.git
-cd mailbucket
-```
-
-### 2. 下载依赖
-
-```bash
+git clone https://github.com/clawpai/Mailbucket.git
+cd Mailbucket
 go mod download
 ```
 
-### 3. 准备配置目录
+### 准备数据目录
 
 ```bash
-mkdir -p data
+mkdir -p data/inbucket/mail data/archive data/dkim data/tls
 printf 'API_KEY=请替换为随机主密码\n' > data/mailbucket.env
 chmod 600 data/mailbucket.env
+cp data/domains.example.json data/domains.json
 ```
 
-不要把真实密码、Token、私钥、生产域名或真实邮件数据提交到 Git 仓库。
+不要把真实密码、Token、证书、私钥、邮件和运行数据提交到 Git。
 
-### 4. 启动 Inbucket
+### 启动 Inbucket
 
 ```bash
 docker run -d \
@@ -81,93 +103,124 @@ docker run -d \
   inbucket/inbucket:latest
 ```
 
-不同 Inbucket 版本的 SMTP 参数可能略有不同，请以对应版本文档为准。
-
-### 5. 编译并启动 Mailbucket
+### 编译并启动 Mailbucket
 
 ```bash
 go build -o ./mailbucket ./cmd/mail-go
-
 ./mailbucket \
   -mode http \
   -http-addr 127.0.0.1:8090 \
   -env-file ./data/mailbucket.env \
   -keys-file ./data/keys.json \
   -domains-file ./data/domains.json \
-  -health-file ./data/domain_health.json \
-  -usage-file ./data/key_usage.json \
-  -stats-file ./data/stats.json \
-  -webhooks-file ./data/webhooks.json \
-  -deliveries-file ./data/webhook_deliveries.json \
-  -openapi-file ./baseline/openapi.yaml \
-  -send-log-file ./data/send_log.json \
   -ui-file ./prod/new_index.html \
+  -openapi-file ./baseline/openapi.yaml \
   -mail-data ./data/inbucket/mail \
   -inbucket-url http://127.0.0.1:9000
 ```
 
-访问：
+打开 `http://127.0.0.1:8090/`，使用 `API_KEY` 登录。
 
-```text
-http://127.0.0.1:8090/
+## Docker 部署
+
+仓库提供多阶段 `Dockerfile`，构建结果使用 distroless nonroot 基础镜像。
+
+### 构建镜像
+
+```bash
+docker build -t mailbucket:local .
 ```
 
-使用 `API_KEY` 登录。
+### 运行容器
+
+```bash
+docker run -d \
+  --name mailbucket \
+  -p 127.0.0.1:8090:8090 \
+  -p 0.0.0.0:465:465 \
+  -v "$PWD/data:/app/data" \
+  -v "$PWD/prod:/app/prod:ro" \
+  -v "$PWD/baseline:/app/baseline:ro" \
+  mailbucket:local \
+  -mode all \
+  -http-addr 0.0.0.0:8090 \
+  -smtp-addr 0.0.0.0:465 \
+  -env-file /app/data/mailbucket.env \
+  -keys-file /app/data/keys.json \
+  -domains-file /app/data/domains.json \
+  -ui-file /app/prod/new_index.html \
+  -openapi-file /app/baseline/openapi.yaml \
+  -mail-data /app/data/inbucket/mail \
+  -inbucket-url http://host.docker.internal:9000
+```
+
+Linux 上如果 Mailbucket 和 Inbucket 都在 Docker 网络中，建议使用自定义网络和 Inbucket 服务名替代 `host.docker.internal`。
+
+### Docker 使用原则
+
+- 只挂载 `data/` 作为可写目录；
+- UI、OpenAPI 和代码目录尽量只读挂载；
+- 不要挂载 `docker.sock`；
+- 不要在镜像中写入主密码、Token 或私钥；
+- SMTP 端口只在确实需要时暴露。
+
+## GitHub Actions 构建
+
+仓库包含以下工作流：
+
+```text
+.github/workflows/build.yml
+```
+
+每次 Push 和 Pull Request 会执行：
+
+1. Go 格式检查；
+2. `go test ./...`；
+3. `go vet ./...`；
+4. 前端 JavaScript 语法检查；
+5. Linux amd64 二进制构建；
+6. Docker BuildKit 镜像构建检查。
+
+推送到 `main` 时，还会构建并推送 GHCR 镜像：
+
+```text
+ghcr.io/clawpai/mailbucket:main
+ghcr.io/clawpai/mailbucket:<commit-sha>
+```
+
+工作流使用最小权限：
+
+```yaml
+permissions:
+  contents: read
+```
+
+只有镜像发布步骤使用 `packages: write`。
 
 ## 域名配置
 
-示例文件：`data/domains.json`
+复制示例：
 
-```json
-{
-  "domains": ["example.com", "example.net"],
-  "enabled": ["example.com", "example.net"],
-  "sending": ["example.com"],
-  "reject_apex": false,
-  "min_level": 0,
-  "max_level": 3
-}
+```bash
+cp data/domains.example.json data/domains.json
 ```
 
-字段说明：
+配置字段：
 
-- `domains`：允许管理的域名列表；
-- `enabled`：当前允许创建邮箱和收件的域名；
-- `sending`：允许作为发件人域名的域名；
+- `domains`：允许管理的域名；
+- `enabled`：允许创建邮箱和收件的域名；
+- `sending`：允许发件的域名；
 - `reject_apex`：是否禁止根域邮箱；
 - `min_level` / `max_level`：随机子域层级范围。
 
-生产环境请确保 DNS 至少配置：
+发件前需要自行完成 DNS：
 
 ```text
-MX  example.com  -> 你的邮件接收主机
+MX      example.com  -> 你的邮件接收主机
+SPF     按你的发件出口配置
+DKIM    按生成的 selector 和公钥配置
+DMARC   建议先 p=none 观察，再逐步收紧
 ```
-
-启用发件前，请配置 SPF、DKIM 和 DMARC。Mailbucket 不会替你自动完成 DNS 配置。
-
-## HTTP API
-
-完整接口说明见：
-
-```text
-baseline/openapi.yaml
-```
-
-常用接口：
-
-```text
-GET  /health
-GET  /api/domains
-POST /v1/accounts
-GET  /v1/messages
-GET  /v1/messages/{id}
-GET  /v1/sources/{id}
-POST /send
-GET  /send/log
-GET  /api/history/messages
-```
-
-所有管理接口都应通过反向代理或 `X-API-Key` 认证保护。
 
 ## 发件示例
 
@@ -186,113 +239,58 @@ curl -X POST http://127.0.0.1:8090/send \
   }'
 ```
 
-HTML 与附件：
+HTML、纯文本和附件字段见 `baseline/openapi.yaml`。
 
-```json
-{
-  "to": "recipient@example.net",
-  "subject": "HTML 测试",
-  "text": "纯文本备用内容",
-  "html": "<p><strong>HTML 内容</strong></p>",
-  "from_domain": "example.com",
-  "from_prefix": "notice",
-  "attachments": [
-    {
-      "filename": "report.txt",
-      "content_type": "text/plain",
-      "data_base64": "aGVsbG8="
-    }
-  ]
-}
-```
+默认限制：
 
-限制：
-
-- 单个附件最大约 5 MB；
-- 所有附件总计最大约 8 MB；
+- 单个附件约 5 MB；
+- 全部附件约 8 MB；
 - 最多 10 个附件；
-- HTML 正文有大小限制；
-- 发件域名必须同时存在于 `enabled` 和 `sending`。
+- HTML 正文有大小上限；
+- 发件域名必须经过白名单和 `sending` 权限检查。
 
-## SMTP TLS
+## 安全与隐私
 
-Mailbucket 支持 implicit TLS SMTP，默认端口为 `465`。
+### 公开仓库不包含
 
-```bash
-./mailbucket \
-  -mode smtp \
-  -smtp-addr 0.0.0.0:465 \
-  -mail-host mail.example.com \
-  -cert-file /etc/letsencrypt/live/mail.example.com/fullchain.pem \
-  -cert-key-file /etc/letsencrypt/live/mail.example.com/privkey.pem \
-  -env-file ./data/mailbucket.env \
-  -keys-file ./data/keys.json \
-  -domains-file ./data/domains.json
-```
+- 真实域名、IP、邮箱和服务器地址；
+- API Key、Token、密码、Cookie；
+- SSH、TLS、DKIM 私钥；
+- 生产邮件、附件、日志、历史归档；
+- 生产部署脚本和服务器绝对路径；
+- 生产二进制文件和运行数据库。
 
-SMTP 客户端必须认证。发件人域名必须通过域名白名单和发件权限检查，未授权域名不能作为中继发件人。
+截图也不是生产截图，而是 `docs/images/` 中使用虚构数据绘制的 SVG 示意图。
 
-## 生产部署建议
+### HTML 邮件安全
 
-推荐拓扑：
-
-```text
-公网 HTTPS :443
-      │
-      ▼
- Nginx/Caddy 认证与 TLS
-      │
-      ▼
- Mailbucket HTTP 127.0.0.1:8090
-      │
-      ▼
- Inbucket HTTP 127.0.0.1:9000
-```
-
-建议：
-
-1. Mailbucket HTTP 只监听 `127.0.0.1`；
-2. Inbucket Web UI 只监听本机；
-3. 只有 SMTP 接收端口按需暴露公网；
-4. 管理 UI 使用 HTTPS；
-5. 主密码、API Key、DKIM 私钥放在权限为 `0600` 的文件中；
-6. 数据目录权限设置为服务专用账号可读写；
-7. 限制日志大小并配置轮转；
-8. 对公网 SMTP 设置连接数、收件人数量和单封邮件大小限制；
-9. 定期备份配置与历史归档，但不要把备份放进 Git；
-10. 不要把 Docker socket、云厂商密钥或 SSH 私钥挂载给 Mailbucket。
-
-## HTML 邮件安全
-
-HTML 邮件来自不可信的外部发送方。Mailbucket 的预览策略：
+HTML 邮件来自不可信发送方，Mailbucket 预览时：
 
 - 使用 sandbox iframe；
 - 默认不授予脚本权限；
-- 不授予同源权限；
-- 不授予表单提交权限；
-- 原始 `.eml` 以 `message/rfc822` 下载；
+- 不授予同源、表单和顶层导航权限；
+- 原文以 `message/rfc822` 提供；
 - 原文接口需要认证并限制读取大小。
 
-即使如此，也建议在生产环境增加 CSP、远程图片开关和附件下载提示。不要把邮件 HTML 直接插入管理页面的主 DOM。
+生产部署建议继续增加 CSP、远程图片开关和附件风险提示。
 
-## 隐私与安全
-
-本仓库不包含：
-
-- 真实域名列表；
-- 真实 IP、服务器地址和 SSH 信息；
-- 生产 API Key、密码和 Token；
-- DKIM、TLS 或 SSH 私钥；
-- 真实邮件、附件和收件人数据；
-- 生产日志、历史归档和数据库文件。
-
-提交前请自行执行：
+### 发布前检查
 
 ```bash
-git grep -nE 'BEGIN .*PRIVATE KEY|gh[pousr]_[A-Za-z0-9_]+|password=|API_KEY=|PRIVATE_TOKEN|secret' || true
+grep -RInE 'BEGIN .*PRIVATE KEY|gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|password[[:space:]]*[:=]|API_KEY[[:space:]]*=' . || true
+git status --short
+git ls-files
 ```
 
-如果曾经误提交凭据，请立即撤销并重新生成。仅从 Git 历史删除文件并不能让泄露的凭据失效。
+如果凭据曾经提交过，即使后来删除文件，也必须立即撤销并重新生成。
+
+## API 与部署文档
+
+- API：`baseline/openapi.yaml`；
+- Docker：`Dockerfile`；
+- systemd：`deploy/mailbucket.service`；
+- 数据说明：`data/README.md`；
+- 安全说明：`SECURITY.md`。
 
 ## 开发与测试
 
@@ -302,14 +300,13 @@ go test ./...
 go vet ./...
 ```
 
-前端脚本检查：
+前端检查：
 
 ```bash
 python3 - <<'PY'
 from pathlib import Path
 import re
-p = Path('prod/new_index.html')
-s = p.read_text()
+s = Path('prod/new_index.html').read_text()
 js = re.search(r'<script>(.*)</script>', s, re.S).group(1)
 Path('/tmp/mailbucket-ui.js').write_text(js)
 PY
@@ -318,15 +315,13 @@ node --check /tmp/mailbucket-ui.js
 
 ## 许可证
 
-本项目采用 MIT License，见 `LICENSE`。
-
-Inbucket 是独立项目，遵循其自身许可证和版权声明。使用 Inbucket 时请同时遵守其许可证要求。
+本项目采用 MIT License，见 [LICENSE](LICENSE)。使用 Inbucket 时请同时遵守 Inbucket 自身的许可证和版权声明。
 
 ## 贡献
 
-欢迎提交 Issue 和 Pull Request：
+欢迎 Issue 和 Pull Request：
 
-- 先说明问题的复现方式；
-- 不要提交真实邮件、Token、域名证书或生产配置；
-- 新功能请补充测试；
-- 涉及邮件 HTML、附件、认证和原文接口的改动，请同时说明安全影响。
+- 不要提交真实邮件、生产配置或凭据；
+- 新功能补充测试；
+- 涉及认证、原文、HTML、附件和 SMTP 的改动请说明安全影响；
+- 提交前运行完整测试。

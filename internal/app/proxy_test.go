@@ -43,22 +43,22 @@ func TestProxyPoolCRUD(t *testing.T) {
 	}
 
 	// 添加合法代理
-	w = request(t, f.handler, http.MethodPost, "/api/proxy-pool", masterKey, "", `{"url":"http://qmtt8yf0gyiz:wr3s9ln3k5nu1oh@45.3.35.219:3129","enabled":true}`)
+	w = request(t, f.handler, http.MethodPost, "/api/proxy-pool", masterKey, "", `{"url":"http://testuser:testpass@192.0.2.10:3129","enabled":true}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("add status=%d body=%s", w.Code, w.Body.String())
 	}
 	added := decode(t, w)
 	pid, _ := added["id"].(string)
-	if pid == "" || added["url"] != "http://qmtt8yf0gyiz:wr3s9ln3k5nu1oh@45.3.35.219:3129" {
+	if pid == "" || added["url"] != "http://testuser:testpass@192.0.2.10:3129" {
 		t.Fatalf("add result=%#v", added)
 	}
 
 	// 非法 URL 一律 400
 	for _, bad := range []string{
-		`{"url":"ftp://u:p@1.2.3.4:3129"}`,
+		`{"url":"ftp://u:p@192.0.2.10:3129"}`,
 		`{"url":"abc"}`,
 		`{"url":"http://"}`,
-		`{"url":"http://u:p@1.2.3.4:3129 with space"}`,
+		`{"url":"http://u:p@192.0.2.10:3129 with space"}`,
 		`{"url":""}`,
 		`{bad json`,
 	} {
@@ -85,8 +85,8 @@ func TestProxyPoolCRUD(t *testing.T) {
 	}
 
 	// 改地址
-	w = request(t, f.handler, http.MethodPut, "/api/proxy-pool/"+pid, masterKey, "", `{"url":"http://qmtt8yf0gyiz:wr3s9ln3k5nu1oh@104.207.49.254:3129"}`)
-	if w.Code != http.StatusOK || decode(t, w)["url"] != "http://qmtt8yf0gyiz:wr3s9ln3k5nu1oh@104.207.49.254:3129" {
+	w = request(t, f.handler, http.MethodPut, "/api/proxy-pool/"+pid, masterKey, "", `{"url":"http://testuser:testpass@192.0.2.11:3129"}`)
+	if w.Code != http.StatusOK || decode(t, w)["url"] != "http://testuser:testpass@192.0.2.11:3129" {
 		t.Fatalf("update url status=%d body=%s", w.Code, w.Body.String())
 	}
 
@@ -105,11 +105,11 @@ func TestProxyPoolPreservesUnknownFields(t *testing.T) {
 	f := newFixture(t)
 	// 预置带未来字段的代理池文件（与 keys.json 同款升级兼容策略）
 	doc := map[string]any{"proxies": []map[string]any{
-		{"id": "keep-me", "url": "http://u:p@1.2.3.4:3129", "enabled": true, "created": "now", "future_field": "must-survive"},
+		{"id": "keep-me", "url": "http://u:p@192.0.2.10:3129", "enabled": true, "created": "now", "future_field": "must-survive"},
 	}}
 	mustWriteJSON(t, f.proxy, doc)
 
-	w := request(t, f.handler, http.MethodPost, "/api/proxy-pool", masterKey, "", `{"url":"http://u:p@5.6.7.8:3129"}`)
+	w := request(t, f.handler, http.MethodPost, "/api/proxy-pool", masterKey, "", `{"url":"http://u:p@192.0.2.12:3129"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("add status=%d body=%s", w.Code, w.Body.String())
 	}
@@ -154,15 +154,15 @@ func TestProxyRandomAuthAndEmpty(t *testing.T) {
 func TestProxyRandomReturnsEnabledMember(t *testing.T) {
 	f := newFixture(t)
 	pool := map[string]any{"proxies": []map[string]any{
-		{"id": "a", "url": "http://u1:p1@1.2.3.4:3129", "enabled": true, "created": "now"},
-		{"id": "b", "url": "http://u2:p2@5.6.7.8:3129", "enabled": true, "created": "now"},
-		{"id": "c", "url": "http://u3:p3@9.9.9.9:3129", "enabled": false, "created": "now"},
+		{"id": "a", "url": "http://u1:p1@192.0.2.10:3129", "enabled": true, "created": "now"},
+		{"id": "b", "url": "http://u2:p2@192.0.2.12:3129", "enabled": true, "created": "now"},
+		{"id": "c", "url": "http://u3:p3@192.0.2.13:3129", "enabled": false, "created": "now"},
 	}}
 	mustWriteJSON(t, f.proxy, pool)
 
 	valid := map[string]bool{
-		"http://u1:p1@1.2.3.4:3129": true,
-		"http://u2:p2@5.6.7.8:3129": true,
+		"http://u1:p1@192.0.2.10:3129": true,
+		"http://u2:p2@192.0.2.12:3129": true,
 	}
 	for i := 0; i < 30; i++ {
 		w := request(t, f.handler, http.MethodGet, "/api/proxy/random", masterKey, "", "")
@@ -198,7 +198,7 @@ func TestProxyRandomReturnsEnabledMember(t *testing.T) {
 
 	// 全部停用后 404
 	doc := map[string]any{"proxies": []map[string]any{
-		{"id": "a", "url": "http://u1:p1@1.2.3.4:3129", "enabled": false, "created": "now"},
+		{"id": "a", "url": "http://u1:p1@192.0.2.10:3129", "enabled": false, "created": "now"},
 	}}
 	mustWriteJSON(t, f.proxy, doc)
 	w = request(t, f.handler, http.MethodGet, "/api/proxy/random", masterKey, "", "")
@@ -210,7 +210,7 @@ func TestProxyRandomReturnsEnabledMember(t *testing.T) {
 func TestProxyRandomJSONFormat(t *testing.T) {
 	f := newFixture(t)
 	mustWriteJSON(t, f.proxy, map[string]any{"proxies": []map[string]any{
-		{"id": "a", "url": "http://u1:p1@1.2.3.4:3129", "enabled": true, "created": "now"},
+		{"id": "a", "url": "http://u1:p1@192.0.2.10:3129", "enabled": true, "created": "now"},
 	}})
 	w := request(t, f.handler, http.MethodGet, "/api/proxy/random?format=json", masterKey, "", "")
 	if w.Code != http.StatusOK {
@@ -220,7 +220,7 @@ func TestProxyRandomJSONFormat(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatalf("json body=%q err=%v", w.Body.String(), err)
 	}
-	if out["proxy"] != "http://u1:p1@1.2.3.4:3129" {
+	if out["proxy"] != "http://u1:p1@192.0.2.10:3129" {
 		t.Fatalf("json result=%#v", out)
 	}
 }

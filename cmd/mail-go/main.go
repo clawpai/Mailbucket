@@ -210,8 +210,8 @@ func parseFlags() options {
 	flag.StringVar(&opt.mailDataBase, "mail-data", envOr("MAILGO_MAIL_DATA", "./data/inbucket/mail"), "Inbucket 邮件数据目录")
 	flag.StringVar(&opt.inbucketURL, "inbucket-url", envOr("MAILGO_INBUCKET_URL", "http://127.0.0.1:9000"), "Inbucket API")
 	flag.StringVar(&opt.mailHost, "mail-host", envOr("MAILGO_MAIL_HOST", "mail.example.com"), "邮件主机名")
-	flag.StringVar(&opt.certFile, "cert-file", envOr("MAILGO_CERT_FILE", "/etc/nginx/certs/mail.example.com.crt"), "TLS 证书")
-	flag.StringVar(&opt.certKeyFile, "cert-key-file", envOr("MAILGO_CERT_KEY_FILE", "/etc/nginx/certs/mail.example.com.key"), "TLS 私钥")
+	flag.StringVar(&opt.certFile, "cert-file", envOr("MAILGO_CERT_FILE", "./data/tls/fullchain.pem"), "TLS 证书")
+	flag.StringVar(&opt.certKeyFile, "cert-key-file", envOr("MAILGO_CERT_KEY_FILE", "./data/tls/privkey.pem"), "TLS 私钥")
 	flag.Parse()
 	if opt.mode != "all" && opt.mode != "http" && opt.mode != "smtp" {
 		fmt.Fprintf(os.Stderr, "未知 mode: %s\n", opt.mode)

@@ -7,8 +7,8 @@ Wants=network-online.target
 Type=simple
 User=mailbucket
 Group=mailbucket
-WorkingDirectory=/opt/mailbucket
-EnvironmentFile=/opt/mailbucket/data/mailbucket.env
+WorkingDirectory=/srv/mailbucket
+EnvironmentFile=/srv/mailbucket/data/mailbucket.env
 ExecStart=/usr/local/bin/mailbucket \
   -mode all \
   -http-addr 127.0.0.1:8090 \
@@ -29,14 +29,14 @@ ExecStart=/usr/local/bin/mailbucket \
   -mail-data ./data/inbucket/mail \
   -inbucket-url http://127.0.0.1:9000 \
   -mail-host mail.example.com \
-  -cert-file /etc/letsencrypt/live/mail.example.com/fullchain.pem \
-  -cert-key-file /etc/letsencrypt/live/mail.example.com/privkey.pem
+  -cert-file ./data/tls/fullchain.pem \
+  -cert-key-file ./data/tls/privkey.pem
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/opt/mailbucket/data
+ReadWritePaths=/srv/mailbucket/data
 
 [Install]
 WantedBy=multi-user.target
