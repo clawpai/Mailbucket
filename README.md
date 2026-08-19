@@ -439,6 +439,12 @@ node --check /tmp/mailbucket-ui.js
 - `baseline/openapi.yaml`：OpenAPI 文档；
 - `docs/images/`：虚构数据绘制的界面示意图。
 
+## 社区支持
+
+本项目受到 [LINUX DO 社区](https://linux.do) 的交流与反馈支持：
+
+[访问 LINUX DO 社区 →](https://linux.do)
+
 ## 许可证
 
 Mailbucket 采用 MIT License，见 [LICENSE](LICENSE)。Inbucket 是独立项目，使用 Inbucket 时请遵守其官方仓库中的许可证和版权声明。
